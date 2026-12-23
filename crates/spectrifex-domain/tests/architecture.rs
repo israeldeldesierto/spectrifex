@@ -65,11 +65,19 @@ fn each_crate_depends_only_on_what_the_layers_allow() {
         ("spectrifex-domain", &["serde", "serde_json"]),
         (
             "spectrifex-platform",
-            &["spectrifex-domain", FFMPEG_SYS, "windows"],
+            // fx-ui and fx-win: the family's interface and its Direct2D painter.
+            &[
+                "spectrifex-domain",
+                FFMPEG_SYS,
+                "windows",
+                "fx-ui",
+                "fx-win",
+            ],
         ),
         ("spectrifex-app", &["spectrifex-domain"]),
-        // The look: only the domain, so it cannot reach the system.
-        ("spectrifex-ui", &["spectrifex-domain"]),
+        // The look: the domain and the portable half of fexarium-kit, so it
+        // cannot reach the system.
+        ("spectrifex-ui", &["spectrifex-domain", "fx-ui"]),
         (
             "spectrifex",
             // `windows` only for what src/os/windows.rs asks of the system;

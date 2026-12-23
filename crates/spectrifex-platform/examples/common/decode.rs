@@ -63,6 +63,8 @@ pub struct Decoder {
     packet: *mut ff::AVPacket,
     frame: *mut ff::AVFrame,
     /// The name of the FFmpeg decoder in use.
+    // Not every probe prints it.
+    #[allow(dead_code)]
     pub name: String,
 }
 
