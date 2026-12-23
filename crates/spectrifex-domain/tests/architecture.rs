@@ -135,10 +135,6 @@ fn only_the_platform_depends_on_the_ffmpeg_bindings() {
     );
 }
 
-/// Files from before the limit of 250 lines. The list only shrinks: a file
-/// that fits and is still here fails the test.
-const TOO_BIG: &[&str] = &["apps/spectrifex/src/window/mod.rs"];
-
 const LIMIT: usize = 250;
 const TESTS_LIMIT: usize = 1000;
 
@@ -155,7 +151,6 @@ fn size_of(file: &Source) -> (usize, usize) {
 fn no_source_file_is_too_big() {
     let too_big: Vec<String> = product_files()
         .iter()
-        .filter(|file| !TOO_BIG.contains(&file.shown.as_str()))
         .filter_map(|file| {
             let (count, limit) = size_of(file);
             (count > limit).then(|| format!("{} has {count} lines (limit {limit})", file.shown))
@@ -166,21 +161,6 @@ fn no_source_file_is_too_big() {
         "split these files:\n{}",
         too_big.join("\n")
     );
-}
-
-#[test]
-fn what_is_listed_as_too_big_still_is() {
-    let files = product_files();
-    let fits: Vec<&&str> = TOO_BIG
-        .iter()
-        .filter(|path| {
-            !files.iter().any(|file| {
-                let (count, limit) = size_of(file);
-                file.shown == **path && count > limit
-            })
-        })
-        .collect();
-    assert!(fits.is_empty(), "take these out of TOO_BIG: {fits:?}");
 }
 
 /// Where the program may print straight to the console, and why. Every other

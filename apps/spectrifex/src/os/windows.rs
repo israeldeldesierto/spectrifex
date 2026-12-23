@@ -85,7 +85,7 @@ fn ask_for_file(owner: HWND) -> windows::core::Result<Option<PathBuf>> {
     // SAFETY: a live dialog and the live window that owns it.
     if let Err(error) = unsafe { dialog.Show(Some(owner)) } {
         let closed = error.code() == ERROR_CANCELLED.to_hresult();
-        return if closed { Ok(None) } else { Err(error) };
+        return closed.then_some(None).ok_or(error);
     }
     // SAFETY: the dialog closed with a choice.
     let item = unsafe { dialog.GetResult() }?;

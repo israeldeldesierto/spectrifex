@@ -4,6 +4,7 @@
 mod keys;
 mod mouse;
 mod overlay;
+mod player;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,24 +12,19 @@ use std::time::Instant;
 
 use spectrifex_app::{Core, Ports};
 use spectrifex_domain::action::Action;
-use spectrifex_domain::events::AppEvent;
 use spectrifex_domain::layout::PixelSize;
-use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Clock;
-use spectrifex_domain::{log_error, texts};
 use spectrifex_platform::{FileSettingsStore, SystemClock, create_screen};
-use spectrifex_ui::pointer::Pointer;
-use spectrifex_ui::scene::Target;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalSize};
-use winit::event::{ElementState, KeyEvent, WindowEvent};
+use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::ModifiersState;
-use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 use winit::platform::windows::{IconExtWindows, WindowAttributesExtWindows};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{Icon, Window, WindowId};
 
+use self::player::Player;
 use crate::os::WindowHost;
 
 const APP_NAME: &str = "Spectrifex";
@@ -46,7 +42,7 @@ pub fn run(file: Option<PathBuf>, data_folder: PathBuf) -> Result<(), String> {
     let events = EventLoop::<Woken>::with_user_event()
         .build()
         .map_err(|e| format!("no hay bucle de eventos: {e}"))?;
-    let mut app = App {
+    let app = &mut App {
         file,
         data_folder,
         proxy: events.create_proxy(),
@@ -56,9 +52,9 @@ pub fn run(file: Option<PathBuf>, data_folder: PathBuf) -> Result<(), String> {
         error: None,
     };
     events
-        .run_app(&mut app)
+        .run_app(app)
         .map_err(|e| format!("el bucle de eventos se paró: {e}"))?;
-    app.error.map_or(Ok(()), Err)
+    app.error.take().map_or(Ok(()), Err)
 }
 
 struct App {
@@ -71,22 +67,6 @@ struct App {
     player: Option<Player>,
     /// Why the window could not be opened.
     error: Option<String>,
-}
-
-/// The window and the player in it. Fields drop in this order: the player lets
-/// go of the screen before the window goes.
-struct Player {
-    core: Core,
-    window: Arc<Window>,
-    pointer: Pointer,
-    /// The bar of the card the button is down on.
-    dragging: Option<Target>,
-    last_bar_press: Option<Instant>,
-    overlay: overlay::Overlay,
-    /// Why the last file could not be opened. It goes in the title until the
-    /// interface draws it (task 5.4).
-    failure: Option<String>,
-    title: String,
 }
 
 impl App {
@@ -116,91 +96,14 @@ impl App {
         let size = pixels(window.inner_size());
         let (surface, opener, card) =
             create_screen(handle, size, waker, spectrifex_ui::LUCIDE_FONT)?;
-        let mut core = Core::new(Ports {
+        let core = Core::new(Ports {
             opener: Box::new(opener),
             surface: Box::new(surface),
             host: Box::new(WindowHost::new(Arc::clone(&window), handle)),
             settings: Box::new(FileSettingsStore::new(self.data_folder.clone())),
             clock: Box::new(self.clock),
         });
-        core.resize(size, window.scale_factor() as f32);
-        let mut player = Player {
-            core,
-            window,
-            pointer: Pointer::default(),
-            dragging: None,
-            last_bar_press: None,
-            overlay: overlay::Overlay::new(card)?,
-            failure: None,
-            title: APP_NAME.into(),
-        };
-        player.follow_monitor();
-        Ok(player)
-    }
-}
-
-impl Player {
-    fn apply(&mut self, action: Action) {
-        if matches!(action, Action::Open(_)) {
-            self.failure = None;
-        }
-        self.core.apply(action);
-    }
-
-    /// The pace of the screen the window is on.
-    fn follow_monitor(&mut self) {
-        let rate = self
-            .window
-            .current_monitor()
-            .and_then(|m| m.refresh_rate_millihertz())
-            .filter(|rate| *rate > 0);
-        if let Some(rate) = rate {
-            let period = MediaTime::from_secs_f64(1_000.0 / f64::from(rate));
-            self.core.set_refresh(period);
-        }
-    }
-
-    /// Takes the news and says when to be woken again.
-    fn tick(&mut self, now: MediaTime) -> Option<MediaTime> {
-        let wake = self.core.tick_at(now);
-        for event in self.core.take_events() {
-            let AppEvent::OpenFailed { name, reason } = event;
-            let failure = format!("{}: {reason}", texts::cannot_open(&name));
-            log_error!("{failure}");
-            self.failure = Some(failure);
-        }
-        self.name_window();
-        wake
-    }
-
-    fn name_window(&mut self) {
-        let file = &self.core.model().title;
-        let shown = match &self.failure {
-            Some(failure) => failure,
-            None => file,
-        };
-        let title = if shown.is_empty() {
-            APP_NAME.to_string()
-        } else {
-            format!("{shown} · {APP_NAME}")
-        };
-        if title != self.title {
-            self.window.set_title(&title);
-            self.title = title;
-        }
-    }
-
-    fn key(&mut self, event: &KeyEvent, modifiers: ModifiersState) {
-        if event.state != ElementState::Pressed {
-            return;
-        }
-        let written = event.key_without_modifiers();
-        let Some(key) = keys::key(&written, event.physical_key) else {
-            return;
-        };
-        if !(event.repeat && keys::acts_once(key)) {
-            self.core.on_key(key, keys::mods(modifiers));
-        }
+        Ok(Player::new(core, window, overlay::Overlay::new(card)?))
     }
 }
 
@@ -210,11 +113,9 @@ impl ApplicationHandler<Woken> for App {
             return;
         }
         match self.open_player(events) {
-            Ok(mut player) => {
-                if let Some(file) = self.file.take() {
-                    player.apply(Action::Open(file));
-                }
-                self.player = Some(player);
+            Ok(player) => {
+                let file = self.file.take();
+                self.player.insert(player).start(file);
             }
             Err(error) => {
                 self.error = Some(error);

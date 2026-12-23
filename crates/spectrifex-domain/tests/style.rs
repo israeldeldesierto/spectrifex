@@ -5,14 +5,6 @@ mod common;
 
 use common::{Source, before_the_tests_module, code_of, product_files};
 
-/// Files from before these rules that still break one. The list only shrinks: a
-/// file that is clean and still here fails the test.
-const PENDING: &[&str] = &[
-    "apps/spectrifex/src/main.rs",
-    "apps/spectrifex/src/os/windows.rs",
-    "apps/spectrifex/src/window/mod.rs",
-];
-
 const PLATFORM: &str = "crates/spectrifex-platform/";
 
 fn is_for_tests(file: &Source) -> bool {
@@ -64,7 +56,7 @@ fn mut_lines(file: &Source) -> Vec<usize> {
 fn offenders(rule: fn(&Source) -> Vec<usize>) -> Vec<String> {
     product_files()
         .iter()
-        .filter(|file| !is_for_tests(file) && !PENDING.contains(&file.shown.as_str()))
+        .filter(|file| !is_for_tests(file))
         .flat_map(|file| {
             rule(file)
                 .into_iter()
@@ -91,20 +83,6 @@ fn mut_only_in_platform_and_with_its_reason() {
         "build the value in one expression (in the platform, `// MUT: why` on the line above):\n{}",
         found.join("\n")
     );
-}
-
-#[test]
-fn what_is_pending_still_breaks_a_rule() {
-    let files = product_files();
-    let clean: Vec<&&str> = PENDING
-        .iter()
-        .filter(|path| {
-            !files.iter().any(|file| {
-                file.shown == **path && !(else_lines(file).is_empty() && mut_lines(file).is_empty())
-            })
-        })
-        .collect();
-    assert!(clean.is_empty(), "take these out of PENDING: {clean:?}");
 }
 
 fn source(shown: &str, text: &str) -> Source {

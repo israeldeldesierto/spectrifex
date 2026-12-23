@@ -31,7 +31,7 @@ fn main() {
     }
     let output = command.run(&FfmpegOpener::new());
     println!("{}", output.text);
-    std::process::exit(if output.ok { 0 } else { 1 });
+    std::process::exit(i32::from(!output.ok));
 }
 
 /// The player: its log goes to a file of its data folder from here on. Gives
