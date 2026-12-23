@@ -1,32 +1,33 @@
-# Contribuir a Spectrifex
+# Contributing to Spectrifex
 
-Gracias por querer ayudar. Antes de abrir un cambio:
+Thank you for wanting to help. Before opening a change:
 
-1. `powershell -File tools/check.ps1` debe pasar (formato, clippy sin avisos, pruebas y
-   las pruebas de arquitectura).
-2. Un cambio por commit, y la aplicación funcionando después de cada uno. El mensaje dice
-   qué cambia, como lo leería una persona.
-3. Lee `ARCHITECTURE.md`: dónde va cada cosa. La lógica va en `spectrifex-domain` (con
-   pruebas), lo que toca el sistema detrás de un puerto, y el binario solo conecta.
+1. `powershell -File tools/check.ps1` must pass (format, clippy without warnings, tests and
+   the architecture tests).
+2. One change per commit, and the application working after each one. The message says
+   what changes, as a person would read it.
+3. Read `ARCHITECTURE.md`: where each thing goes. Logic goes in `spectrifex-domain` (with
+   tests), whatever touches the system goes behind a port, and the binary only wires.
 
-## Reglas de diseño
+Code, documents, commits and release notes are in English. The texts the user reads in the
+app are in Spanish.
 
-- **KISS**: funciones de menos de 50 líneas, con retornos tempranos; sin generalidad que
-  nadie pidió.
-- **DRY**: un dato, una regla o un formato se escriben una vez. Un tipo que se construye
-  en más de tres sitios tiene `Default`.
-- **SOLID**: módulos con una sola razón de cambio, puertos pequeños, implementaciones que
-  cumplen todo el contrato, y dependencias (rutas, tiempo, registro) como parámetros.
-- Nada de `unwrap()` fuera de las pruebas; los errores dicen qué hacer.
-- `unsafe` solo en `spectrifex-platform`, cada bloque con su línea `// SAFETY:`.
+## Design rules
 
-## Refactorizar
+- **KISS**: functions under 50 lines, with early returns; no generality nobody asked for.
+- **DRY**: a fact, a rule or a format is written once. A type built in more than three
+  places has a `Default`.
+- **SOLID**: modules with a single reason to change, small ports, implementations that
+  honour the whole contract, and dependencies (paths, time, log) as parameters.
+- No `unwrap()` outside tests; errors say what to do.
+- `unsafe` only in `spectrifex-platform`, each block with its `// SAFETY:` line.
 
-Un refactor no cambia el comportamiento: las pruebas que ya había pasan sin tocarlas, y si
-es de dibujo o de formato de salida se compara antes y después.
+## Refactoring
 
-## Lo que toca el sistema del usuario
+A refactor does not change behaviour: the existing tests pass untouched, and if it is about
+drawing or an output format, it is compared before and after.
 
-Propone con evidencia, explica, muestra una vista previa, guarda una copia y permite
-deshacer. Las pruebas que escriben (registro, archivos) usan una rama o carpeta de prueba
-y la dejan vacía.
+## What touches the user's system
+
+It proposes with evidence, explains, shows a preview, keeps a copy and lets the user undo.
+Tests that write (registry, files) use a scratch branch or folder and leave it empty.

@@ -1,51 +1,54 @@
-# Arquitectura de Spectrifex
+# Spectrifex architecture
 
-Creada el 2026-11-29 con la arquitectura Fexarium (la de Luminifex/dockview y Purifex): núcleo puro y probable, el sistema detrás de puertos, el binario solo conecta, y el compilador y unas guardas impiden romper las reglas.
+Created on 2026-11-29 with the Fexarium architecture (the one of Luminifex and Purifex): a pure, testable core, the system behind ports, a binary that only wires, and a compiler plus guards that keep the rules from being broken.
 
-## Los crates
+## The crates
 
-| Crate | Es | Contiene | No puede |
+| Crate | Is | Contains | Must not |
 |---|---|---|---|
-| `spectrifex-domain` | El **qué** | Datos y reglas puras, los textos, los informes (`to_text`, `to_json`), los **puertos** (traits) y el log | Windows, disco, red, hilos, reloj |
-| `spectrifex-platform` | El **cómo** en Windows | Adaptadores que implementan los puertos. Lo que decodifica bytes del sistema es código portable con tests | Conocer la app |
-| `spectrifex-ffmpeg-sys` | La API de FFmpeg en bruto | `bindings.rs`, generado con `tools/gen_bindings.ps1` y subido, así compilar no necesita clang | Nadie más que `spectrifex-platform` puede depender de él. Las guardas no le aplican a `bindings.rs` el límite de líneas ni la regla de `unsafe` |
-| `spectrifex-app` | El **cuándo** | Los servicios y las órdenes (`Command`), solo contra puertos; se prueban con dobles | Windows, la plataforma |
-| `spectrifex` (binario) | La **raíz de composición** | Crea los adaptadores reales, se los da a `app`, imprime o dibuja | Lógica |
+| `spectrifex-domain` | The **what** | Pure data and rules, the texts, the reports (`to_text`, `to_json`), the **ports** (traits) and the log | Windows, disk, network, threads, clock |
+| `spectrifex-platform` | The **how** on Windows | Adapters that implement the ports. What decodes bytes of the system is portable code with tests | Know the application |
+| `spectrifex-ffmpeg-sys` | The raw FFmpeg API | `bindings.rs`, generated with `tools/gen_bindings.ps1` and committed, so building needs no clang | Only `spectrifex-platform` may depend on it. The guards do not apply the line limit or the `unsafe` rule to `bindings.rs` |
+| `spectrifex-app` | The **when** | The services and the commands (`Command`), against ports only; tested with fakes | Windows, the platform |
+| `spectrifex-ui` | The **look** | Turns the model into what is drawn, and clicks into actions | The system |
+| `spectrifex` (binary) | The **composition root** | Creates the real adapters, hands them to `app`, prints or draws | Logic |
 
 ```
-              spectrifex (binario)
-              /        |       \
-   spectrifex-app         |   spectrifex-platform
-              \        |       /
+              spectrifex (binary)
+          /       |        |        \
+spectrifex-app    |   spectrifex-ui  spectrifex-platform
+          \       |        |        /
               spectrifex-domain
 ```
 
-Las flechas solo van hacia abajo. `app` y `platform` no se ven entre sí.
+The arrows only go down. `app` and `platform` do not see each other.
 
-## Reglas
+## Rules
 
-1. Lo que toca hardware, disco, red, reloj o ventana va detrás de un puerto de `domain`, con un nombre por lo que se necesita (`Clock`), no por cómo se hace. El adaptador real vive en `platform`.
-2. Receta de una función nueva: reglas en `domain` con tests → puerto → servicio en `app` con un doble → adaptador en `platform` (medido en el PC real) → salida o vista → cableado en el binario.
-3. Guardas (`crates/spectrifex-domain/tests/architecture.rs`): dependencias permitidas por crate, ninguna fuente de más de 400 líneas (1000 en `tests.rs`), nada de `println!` salvo excepciones con su motivo, y `unsafe` solo en `platform`.
-4. Errores: `Result<_, String>` a través de los puertos; lo que el usuario debe saber sale en la salida de la orden; lo demás, a `log_info!`/`log_warn!`/`log_error!`.
-5. Portátil: el crate `windows` solo en `platform`; fuera de Windows el binario dice que aún no tiene adaptadores.
+1. Whatever touches hardware, disk, network, clock or window goes behind a port of `domain`, named after what is needed (`Clock`), not after how it is done. The real adapter lives in `platform`.
+2. The recipe for a new feature: rules in `domain` with tests → port → service in `app` with a fake → adapter in `platform` (measured on the real machine) → output or view → wiring in the binary.
+3. Guards (`crates/spectrifex-domain/tests/architecture.rs`): allowed dependencies per crate, no source over 400 lines (1000 in `tests.rs`), no `println!` except the listed exceptions with their reason, and `unsafe` only in `platform`.
+4. Errors: `Result<_, String>` through the ports; what the user must know goes to the output of the command; the rest to `log_info!`/`log_warn!`/`log_error!`.
+5. Portable: the `windows` crate only in `platform`; outside Windows the binary says it has no adapters yet.
 
-## Dónde va cada cosa
+## Where each thing goes
 
-| Quiero… | Va en |
+| I want to… | It goes in |
 |---|---|
-| Una regla de decisión | `domain`, función pura con tests |
-| Un tipo que cruza capas (informe, evento, puerto) | `domain` |
-| Leer la línea de órdenes | `app::command` |
-| Leer un dispositivo, un archivo, el sistema | `platform`, tras un puerto |
-| Coordinar varias cosas con estado | un servicio en `app` |
-| Crear un objeto real y pasárselo a otro | el binario |
+| A decision rule | `domain`, a pure function with tests |
+| A type that crosses layers (report, event, port) | `domain` |
+| Read the command line | `app::command` |
+| Read a device, a file, the system | `platform`, behind a port |
+| Coordinate several things with state | a service in `app` |
+| Create a real object and hand it to another | the binary |
 
-## Estado
+## Status
 
-- [x] Esqueleto, guardas, log, y la lectura de la línea de órdenes.
-- [x] FFmpeg fijado (`tools/ffmpeg.lock`), sus bindings y un sondeo que lista las pistas de un archivo (`examples/probe_open.rs`).
-- [x] Sondas de decodificación en la GPU y de presentación (`examples/probe_hwdecode.rs`, `examples/probe_present.rs`).
-- [x] Contrato de instalación (`fexarium.json`, su guarda, el zip de una versión y su comprobación) y `--version`.
-- [x] El dominio del reproductor: tiempo y pistas, estados, sincronía de fotogramas, encaje del vídeo, colores, atajos, velocidad, tiempo escrito, volumen, lista de dibujo, textos y los puertos, con sus dobles en `spectrifex-app`.
-- [x] El servicio de reproducción y `Core` (con su `Rig`), las órdenes de consola y los ajustes y el log en la carpeta de datos.
+- [x] Skeleton, guards, log, and reading the command line.
+- [x] FFmpeg pinned (`tools/ffmpeg.lock`), its bindings and a probe that lists the tracks of a file (`examples/probe_open.rs`).
+- [x] Probes for decoding on the GPU and presenting (`examples/probe_hwdecode.rs`, `examples/probe_present.rs`).
+- [x] Install contract (`fexarium.json`, its guard, the zip of a release and its check) and `--version`.
+- [x] The domain of the player: time and tracks, states, frame sync, fitting the picture, colours, shortcuts, speed, written time, volume, draw list, texts and the ports, with their fakes in `spectrifex-app`.
+- [x] The playback service and `Core` (with its `Rig`), the console commands, and settings and log in the data folder.
+- [x] The engine: FFmpeg demux and decoding (D3D11VA with a software fallback), WASAPI audio, exact seeking and frame sync.
+- [x] The window: a present thread on a flip model swapchain, our own title bar and control card, keys, drag and drop and the open dialog.

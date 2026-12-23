@@ -1,38 +1,40 @@
 # Spectrifex
 
-El reproductor de vídeo de la familia Fexarium
+The video player of the Fexarium family. Its interface is in Spanish.
 
-## Compilar y ejecutar
+## Build and run
 
-La primera vez, `powershell -File tools/get_ffmpeg.ps1` descarga FFmpeg en `vendor/` (la compilación fijada en `tools/ffmpeg.lock`; ver `THIRD_PARTY.md`).
+The first time, `powershell -File tools/get_ffmpeg.ps1` downloads FFmpeg into `vendor/` (the build pinned in `tools/ffmpeg.lock`; see `THIRD_PARTY.md`).
 
 ```
 cargo build --release
 target\release\spectrifex.exe help
 ```
 
-Antes de cada commit: `powershell -File tools/check.ps1` (formato, clippy sin avisos y tests, guardas incluidas). `tools/ship.ps1 -Message "..."` hace el commit y el push solo si todo está en verde. Para contribuir, lee `CONTRIBUTING.md`.
+Before every commit: `powershell -File tools/check.ps1` (format, clippy without warnings and the tests, guards included). `tools/ship.ps1 -Message "..."` commits and pushes only if everything is green. To contribute, read `CONTRIBUTING.md`.
 
-## Órdenes
+## Commands
 
-| Orden | Hace |
+| Command | Does |
 |---|---|
-| `spectrifex probe <archivo> [--json]` | Escribe las pistas de un archivo (el motor aún no está) |
-| `spectrifex --version` | La versión |
-| `spectrifex help` | La ayuda |
+| `spectrifex [file]` | Opens the window, and the file if one is given |
+| `spectrifex probe <file> [--json]` | Writes the tracks of a file |
+| `spectrifex decode-bench <file> [--json]` | Decodes a file as fast as possible and reports the speed |
+| `spectrifex --version` | The version |
+| `spectrifex help` | The help |
 
-## Instalar
+## Install
 
-Con el CLI de Fexarium, **cuando exista**:
+With the Fexarium CLI, **once it exists**:
 
 ```
 fexarium install spectrifex
 ```
 
-Mientras tanto, desde la página de [Releases](https://github.com/israeldeldesierto/spectrifex/releases): descarga `spectrifex-<versión>-windows-x86_64.zip`, comprueba su hash con el archivo `.sha256` (`Get-FileHash <zip>`) y descomprímelo en la carpeta que quieras. No hay instalador ni se escribe en el registro. Para desinstalar, se borra esa carpeta; los ajustes y el log van en `%LOCALAPPDATA%\Fexarium\Spectrifex\`. Las primeras versiones solo traen `--version`: todavía no reproducen vídeo.
+Until then, from the [Releases](https://github.com/israeldeldesierto/spectrifex/releases) page: download `spectrifex-<version>-windows-x86_64.zip`, check its hash against the `.sha256` file (`Get-FileHash <zip>`) and unzip it wherever you like. There is no installer and nothing is written to the registry. To uninstall, delete that folder; settings and log are in `%LOCALAPPDATA%\Fexarium\Spectrifex\`. The first releases only have `--version`: they do not play video yet.
 
-Para armar el zip en local: `powershell -File tools/package.ps1` y `powershell -File tools/check_install.ps1 -SkipProbe`.
+To build the zip locally: `powershell -File tools/package.ps1` and `powershell -File tools/check_install.ps1 -SkipProbe`.
 
-## Arquitectura
+## Architecture
 
-Ver `ARCHITECTURE.md`.
+See `ARCHITECTURE.md`.

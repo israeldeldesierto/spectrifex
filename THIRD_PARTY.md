@@ -1,28 +1,28 @@
-# Software de terceros
+# Third party software
 
-El código de Spectrifex es MIT (ver `LICENSE`). Lo que sigue es de otros y conserva su licencia.
+Spectrifex's own code is MIT (see `LICENSE`). What follows belongs to others and keeps its licence.
 
-## FFmpeg: LGPL v3 o posterior
+## FFmpeg: LGPL v3 or later
 
-Spectrifex usa las bibliotecas de [FFmpeg](https://ffmpeg.org) (`avformat`, `avcodec`, `avutil`, `swresample` y `avfilter`) como **DLL aparte y sin modificar**: se pueden sustituir por otra compilación compatible.
+Spectrifex uses the [FFmpeg](https://ffmpeg.org) libraries (`avformat`, `avcodec`, `avutil`, `swresample` and `avfilter`) as **separate, unmodified DLLs**: they can be replaced with another compatible build.
 
-La compilación es la *LGPL shared* de [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds). Se configura con `--enable-version3`, así que su licencia es la **LGPL versión 3 o posterior** (lo dicen su `LICENSE.txt` y `ffmpeg -L`).
+The build is the *LGPL shared* one of [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds). It is configured with `--enable-version3`, so its licence is the **LGPL version 3 or later** (its `LICENSE.txt` and `ffmpeg -L` say so).
 
-- Archivo exacto (también en `tools/ffmpeg.lock`):
+- Exact file (also in `tools/ffmpeg.lock`):
   https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-02-28-12-59/ffmpeg-n8.0.1-66-g27b8d1a017-win64-lgpl-shared-8.0.zip
 - SHA-256: `e7b1087c310cf8b91f5467b8ada6d7e47ce26f2777efa2317c7cc271087e5100`
-- Código fuente de FFmpeg (rama 8.0, commit `27b8d1a017`):
+- FFmpeg source code (branch 8.0, commit `27b8d1a017`):
   https://github.com/FFmpeg/FFmpeg/tree/27b8d1a017de62b51c0f3a039327b5cc2d7ea13f
-- Scripts con los que se compiló, con las versiones de las bibliotecas que van dentro:
+- The scripts it was built with, with the versions of the libraries inside:
   https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2026-02-28-12-59
 
-`crates/spectrifex-ffmpeg-sys/src/bindings.rs` se genera con bindgen a partir de las cabeceras de FFmpeg e incluye sus comentarios.
+`crates/spectrifex-ffmpeg-sys/src/bindings.rs` is generated with bindgen from the FFmpeg headers and includes their comments.
 
-Las DLL de esa compilación llevan dentro, además, otras bibliotecas de terceros (la lista sale con `ffmpeg -buildconf`). Las versiones que todavía no reproducen vídeo no incluyen las DLL en su zip. **Pendiente antes de la primera versión que las incluya:** revisar qué avisos de licencia exige cada una de las que van en el paquete.
+The DLLs of that build also carry other third party libraries (`ffmpeg -buildconf` lists them). Releases that do not play video yet do not include the DLLs in their zip. **Pending before the first release that includes them:** review which licence notices each of the packaged ones requires.
 
-## dav1d: BSD de 2 cláusulas
+## dav1d: 2-clause BSD
 
-Va dentro de `avcodec` y decodifica AV1. Código fuente: https://code.videolan.org/videolan/dav1d
+It is inside `avcodec` and decodes AV1. Source code: https://code.videolan.org/videolan/dav1d
 
 ```text
 Copyright © 2018-2025, VideoLAN and dav1d authors
@@ -50,9 +50,9 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Lucide: licencia ISC
+## Lucide: ISC licence
 
-Los iconos de la interfaz son de Lucide (`lucide-static` 1.85.0, la fuente `lucide.ttf`). Va recortada a los 15 iconos que se usan, dentro del programa, y nunca se instala en el sistema. Su licencia:
+The icons of the interface are from Lucide (`lucide-static` 1.85.0, the `lucide.ttf` font). It is cut down to the 15 icons in use, lives inside the program and is never installed on the system. Its licence:
 
 ```
 ISC License
@@ -100,7 +100,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Texto de la GNU Lesser General Public License, versión 3
+## Text of the GNU Lesser General Public License, version 3
 
 ```text
                    GNU LESSER GENERAL PUBLIC LICENSE
@@ -270,9 +270,9 @@ permanent authorization for you to choose that version for the
 Library.
 ```
 
-La LGPL v3 añade permisos a la GNU General Public License v3, cuyo texto va a continuación.
+The LGPL v3 adds permissions to the GNU General Public License v3, whose text follows.
 
-## Texto de la GNU General Public License, versión 3
+## Text of the GNU General Public License, version 3
 
 ```text
                     GNU GENERAL PUBLIC LICENSE
