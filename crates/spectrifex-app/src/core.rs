@@ -8,7 +8,7 @@ use spectrifex_domain::keys::{Key, Mods, action_for};
 use spectrifex_domain::layout::{PixelSize, Rect};
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::model::Model;
-use spectrifex_domain::playback::Playback;
+use spectrifex_domain::playback::{Playback, wants_display_awake};
 use spectrifex_domain::ports::{Clock, Host, MediaOpener, SettingsStore, Surface};
 use spectrifex_domain::timecode::next_text_change;
 
@@ -37,6 +37,8 @@ pub struct Core {
     host: Box<dyn Host>,
     clock: Box<dyn Clock>,
     chrome: Chrome,
+    /// What the window was last told about keeping the screen on.
+    awake: bool,
     /// The last time the user moved the mouse, pressed a key or opened a file.
     active_at: MediaTime,
     events: Vec<AppEvent>,
@@ -61,6 +63,7 @@ impl Core {
             host: ports.host,
             clock: ports.clock,
             chrome,
+            awake: false,
             active_at,
             events: Vec::new(),
             model,
@@ -173,6 +176,11 @@ impl Core {
         if visible != self.chrome.controls_visible {
             self.chrome.controls_visible = visible;
             self.host.show_cursor(visible);
+        }
+        let awake = wants_display_awake(self.playback.state());
+        if awake != self.awake {
+            self.awake = awake;
+            self.host.keep_display_awake(awake);
         }
         let model = Model {
             revision: self.model.revision,

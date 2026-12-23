@@ -52,6 +52,25 @@ fn the_card_and_the_cursor_hide_two_seconds_after_the_last_movement() {
 }
 
 #[test]
+fn the_screen_stays_on_only_while_it_plays() {
+    let mut rig = Rig::playing();
+    let asked = |rig: &Rig| {
+        let calls = rig.host.calls.borrow();
+        let awake = calls.iter().filter_map(|call| match call {
+            HostCall::Awake(on) => Some(*on),
+            _ => None,
+        });
+        awake.collect::<Vec<_>>()
+    };
+    assert_eq!(asked(&rig), [true]);
+    rig.core.on_key(Key::Space, Mods::default());
+    assert_eq!(asked(&rig), [true, false]);
+    rig.core.on_key(Key::Space, Mods::default());
+    rig.core.apply(Action::Close);
+    assert_eq!(asked(&rig), [true, false, true, false]);
+}
+
+#[test]
 fn while_paused_the_card_does_not_hide() {
     let mut rig = Rig::playing();
     rig.core.on_key(Key::Space, Mods::default());

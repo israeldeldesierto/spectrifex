@@ -4,7 +4,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use spectrifex_domain::ports::Host;
-use spectrifex_domain::{log_error, media_files, texts};
+use spectrifex_domain::{log_error, log_warn, media_files, texts};
+use spectrifex_platform::DisplayAwake;
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
 use windows::Win32::System::LibraryLoader::{
@@ -29,11 +30,20 @@ pub struct WindowHost {
     window: Arc<Window>,
     /// The number Windows knows the window by.
     handle: isize,
+    /// `None` if Windows would not give a power request.
+    awake: Option<DisplayAwake>,
 }
 
 impl WindowHost {
     pub fn new(window: Arc<Window>, handle: isize) -> Self {
-        Self { window, handle }
+        let awake = DisplayAwake::new()
+            .map_err(|error| log_warn!("the screen may turn off while playing: {error}"))
+            .ok();
+        Self {
+            window,
+            handle,
+            awake,
+        }
     }
 }
 
@@ -58,8 +68,11 @@ impl Host for WindowHost {
         self.window.set_cursor_visible(on);
     }
 
-    // Task 5.5.
-    fn keep_display_awake(&mut self, _on: bool) {}
+    fn keep_display_awake(&mut self, on: bool) {
+        if let Some(awake) = &mut self.awake {
+            awake.set(on);
+        }
+    }
 }
 
 /// The system's dialog to open a file; `None` when the user closes it.

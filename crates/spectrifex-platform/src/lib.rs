@@ -14,6 +14,7 @@ mod gpu;
 mod log_console;
 mod log_file;
 #[cfg(windows)]
+mod os;
 mod overlay;
 #[cfg(windows)]
 mod screen;
@@ -33,6 +34,7 @@ pub use data_folder::data_folder;
 pub use fx_win::{Measurer, Painter, save_png};
 pub use log_console::install_stderr_log;
 pub use log_file::install_file_log;
+pub use os::power::DisplayAwake;
 pub use screen::{Card, D3dSurface, create as create_screen};
 #[cfg(windows)]
 pub use session::FfmpegOpener;

@@ -19,6 +19,15 @@ pub enum Playback {
     Failed(String),
 }
 
+/// Whether the screen has to stay on by itself: while a video plays or is on
+/// its way to play.
+pub fn wants_display_awake(state: &Playback) -> bool {
+    matches!(
+        state,
+        Playback::Playing | Playback::Seeking { resume: true }
+    )
+}
+
 /// What happens to a playback: orders of the user and news of the session.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlaybackEvent {
@@ -234,6 +243,20 @@ mod tests {
         );
         assert_eq!(failed, Playback::Failed(reason));
         assert_eq!(after(failed, &[PlaybackEvent::Open]), Playback::Opening);
+    }
+
+    #[test]
+    fn the_screen_stays_on_only_while_it_plays_or_is_about_to() {
+        assert!(wants_display_awake(&Playback::Playing));
+        assert!(wants_display_awake(&Playback::Seeking { resume: true }));
+        for still in [
+            Playback::Empty,
+            Playback::Paused,
+            Playback::Ended,
+            Playback::Seeking { resume: false },
+        ] {
+            assert!(!wants_display_awake(&still), "{still:?}");
+        }
     }
 
     #[test]
