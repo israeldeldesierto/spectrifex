@@ -63,6 +63,26 @@ const WITH_AUDIO: [&str; 15] = [
 
 #[test]
 #[ignore = "needs bench/media, a GPU and a sound card (tools/media_tests.ps1)"]
+fn ten_seconds_of_video_at_twice_the_speed_last_five() {
+    for name in ["long_h264_1080p24.mp4", "noaudio_1080p30.mp4"] {
+        let mut session = open(name);
+        session.set_volume(0.0, true);
+        session.set_speed(Speed::all().find(|s| s.value() == 2.0).unwrap());
+        session.play();
+        let started = Instant::now();
+        let limit = Duration::from_secs(8);
+        while session.position() < MediaTime::from_secs_f64(10.0) && started.elapsed() < limit {
+            sleep(Duration::from_millis(5));
+            take_due_frames(&session);
+        }
+        let took = started.elapsed().as_secs_f64();
+        eprintln!("{name}: 10 s of video at 2x took {took:.3} s");
+        assert!((4.9..=5.1).contains(&took), "{name}: {took}");
+    }
+}
+
+#[test]
+#[ignore = "needs bench/media, a GPU and a sound card (tools/media_tests.ps1)"]
 fn five_seconds_of_every_clip_with_sound_play_without_errors() {
     for name in WITH_AUDIO {
         let mut session = open(name);

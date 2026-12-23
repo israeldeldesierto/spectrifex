@@ -35,6 +35,8 @@ mod open;
 #[cfg(windows)]
 mod read_info;
 #[cfg(windows)]
+mod tempo;
+#[cfg(windows)]
 mod upload;
 #[cfg(windows)]
 mod video;

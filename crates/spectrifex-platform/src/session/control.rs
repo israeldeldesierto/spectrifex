@@ -1,6 +1,7 @@
 //! What the threads of a session share: whether to stop, which seek is the
 //! current one and what they have to tell.
 
+use spectrifex_domain::speed::Speed;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
@@ -41,6 +42,7 @@ pub struct Control {
     /// Where the playback is. With audio, the audio thread writes it; without,
     /// the session.
     pub clock: MasterClock,
+    speed: Mutex<Speed>,
     /// The start of the time the clock is read with.
     epoch: Instant,
     /// When the latest seek was asked.
@@ -49,6 +51,16 @@ pub struct Control {
 }
 
 impl Control {
+    pub fn speed(&self) -> Speed {
+        *lock(&self.speed)
+    }
+
+    /// The pace of the clock and of the sound made from now on.
+    pub fn set_speed(&self, speed: Speed) {
+        *lock(&self.speed) = speed;
+        self.clock.set_speed(speed.value(), self.now());
+    }
+
     pub fn new(waker: Waker) -> Self {
         Self {
             stopping: AtomicBool::new(false),
@@ -59,6 +71,7 @@ impl Control {
             news: Mutex::default(),
             stats: Mutex::default(),
             clock: MasterClock::default(),
+            speed: Mutex::default(),
             epoch: Instant::now(),
             asked_at: Mutex::default(),
             waker,

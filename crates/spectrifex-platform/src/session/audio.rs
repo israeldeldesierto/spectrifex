@@ -15,7 +15,7 @@ use super::control::Control;
 use super::decoder::Received;
 use super::frame::Timeline;
 use super::queue::{Message, PacketQueues, Track};
-use super::samples::SampleQueue;
+use super::tempo::Paced;
 use crate::audio::{AudioDevice, ComThread, ProAudioThread};
 use crate::ffmpeg::{Frame, Packet};
 use crate::win::{Event, wait_any};
@@ -28,7 +28,6 @@ pub enum AudioOrder {
     /// A new seek is in [`Control`].
     Seek,
     Volume(f32, bool),
-    Speed(Speed),
 }
 
 /// What the thread is given to work with.
@@ -47,7 +46,7 @@ pub struct AudioSetup {
 /// What belongs to one seek: it starts again with each.
 struct Stretch {
     serial: u64,
-    samples: SampleQueue,
+    samples: Paced,
     /// Where the next frame without a time of its own starts.
     next_pts: MediaTime,
     /// The packets ran out and the decoder gave everything.
@@ -83,7 +82,8 @@ pub fn run(setup: AudioSetup) {
 impl AudioThread {
     fn new(setup: AudioSetup) -> Result<Self, String> {
         let device = AudioDevice::open()?;
-        let stretch = Stretch::new(&device, 0, MediaTime::ZERO);
+        let speed = setup.control.speed();
+        let stretch = Stretch::new(&device, speed, 0, MediaTime::ZERO);
         Ok(Self {
             resampler: Resampler::new(device.format),
             setup,
@@ -115,8 +115,6 @@ impl AudioThread {
                 // The serial in Control says it.
                 AudioOrder::Seek => {}
                 AudioOrder::Volume(gain, muted) => self.device.set_volume(gain, muted)?,
-                // Speed arrives with its filter (task 5.6).
-                AudioOrder::Speed(_) => {}
             }
         }
         Ok(())
@@ -143,7 +141,8 @@ impl AudioThread {
         self.started = false;
         self.setup.decoder.flush();
         self.resampler.reset();
-        self.stretch = Stretch::new(&self.device, seek.serial, seek.target);
+        let speed = self.setup.control.speed();
+        self.stretch = Stretch::new(&self.device, speed, seek.serial, seek.target);
         Ok(())
     }
 
@@ -160,6 +159,7 @@ impl AudioThread {
                 }
                 Message::End { serial } if serial == self.stretch.serial => {
                     self.decode(None)?;
+                    self.stretch.samples.finish()?;
                     self.stretch.drained = true;
                 }
                 // Left over from before a seek.
@@ -193,8 +193,7 @@ impl AudioThread {
         let length = f64::from(raw.nb_samples) / f64::from(raw.sample_rate.max(1));
         self.stretch.next_pts = pts + MediaTime::from_secs_f64(length);
         let samples = self.resampler.convert(frame)?;
-        self.stretch.samples.push(pts, samples);
-        Ok(())
+        self.stretch.samples.push(pts, samples)
     }
 
     /// Gives the card what fits, starts it when wanted and reads its clock.
@@ -234,7 +233,7 @@ impl AudioThread {
                 self.stretch.samples.base(),
                 played,
                 self.device.format.rate,
-                1.0,
+                self.stretch.samples.speed(),
             );
             control.clock.publish(at, control.now());
         }
@@ -264,10 +263,10 @@ impl AudioThread {
 }
 
 impl Stretch {
-    fn new(device: &AudioDevice, serial: u64, target: MediaTime) -> Self {
+    fn new(device: &AudioDevice, speed: Speed, serial: u64, target: MediaTime) -> Self {
         Self {
             serial,
-            samples: SampleQueue::new(device.format.channels, device.format.rate, target),
+            samples: Paced::new(device.format, speed, target),
             next_pts: target,
             drained: false,
             announced: false,

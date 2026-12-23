@@ -363,8 +363,15 @@ impl MediaSession for FfmpegSession {
         self.tell_audio(AudioOrder::Volume(gain, muted));
     }
 
+    /// The clock takes the new pace; with sound, the stretch is made again
+    /// from where it is, so the card only holds samples of one speed.
     fn set_speed(&mut self, speed: Speed) {
-        self.tell_audio(AudioOrder::Speed(speed));
+        let position = self.position();
+        let control = &self.shared.control;
+        control.set_speed(speed);
+        if self.audio.is_some() {
+            self.seek(position, true);
+        }
     }
 
     /// Forward is the next frame decoded; back has to seek.

@@ -2,6 +2,7 @@ spectrifex.exe
 avcodec-62.dll
 avformat-62.dll
 avutil-60.dll
+avfilter-11.dll
 swresample-6.dll
 fexarium.json
 LICENSE

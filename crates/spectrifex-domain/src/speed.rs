@@ -33,6 +33,16 @@ impl Speed {
         Self((self.0 + 1) % SPEEDS.len())
     }
 
+    /// The factors for a filter that only goes from a half to double in one
+    /// step: their product is the speed.
+    pub fn tempo_stages(self) -> Vec<f64> {
+        let value = self.value();
+        if (0.5..=2.0).contains(&value) {
+            return vec![value];
+        }
+        vec![value.sqrt(); 2]
+    }
+
     /// The next slower one; the slowest stays.
     pub fn prev(self) -> Self {
         Self(self.0.saturating_sub(1))
@@ -70,6 +80,16 @@ mod tests {
         assert_eq!((slowest.value(), fastest.value()), (0.25, 2.0));
         assert_eq!(Speed::NORMAL.next().value(), 1.25);
         assert_eq!(Speed::NORMAL.prev().value(), 0.75);
+    }
+
+    #[test]
+    fn every_stage_of_the_filter_is_within_its_range_and_they_make_the_speed() {
+        for speed in Speed::all() {
+            let stages = speed.tempo_stages();
+            assert!(stages.iter().all(|s| (0.5..=2.0).contains(s)), "{stages:?}");
+            let product: f64 = stages.iter().product();
+            assert!((product - speed.value()).abs() < 1e-9, "{stages:?}");
+        }
     }
 
     #[test]
