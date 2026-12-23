@@ -16,6 +16,7 @@ spectrifex-domain = { path = "../spectrifex-domain" }
 spectrifex-ffmpeg-sys = { path = "../spectrifex-ffmpeg-sys" }
 fx-ui.workspace = true
 fx-win.workspace = true
+windows-core.workspace = true
 windows = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_CompositionSwapchain",

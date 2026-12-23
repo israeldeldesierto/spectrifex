@@ -238,6 +238,9 @@ impl PlaybackService {
                     }
                 }
             }
+            SessionEvent::OutputChanged => {
+                self.seek(SeekTarget::Time(self.position()), true);
+            }
             SessionEvent::Failed(reason) => return Some(self.fail(reason)),
         }
         None
@@ -326,6 +329,17 @@ mod tests {
         fn orders(&self) -> Vec<Order> {
             self.opener.orders.borrow().clone()
         }
+    }
+
+    #[test]
+    fn another_sound_card_goes_back_to_where_it_was_and_keeps_playing() {
+        let mut bench = Bench::opened(true);
+        bench.news(SessionEvent::OutputChanged);
+        let at = bench.service.position();
+        assert_eq!(bench.orders(), [Order::Seek(at, true)]);
+        assert_eq!(*bench.service.state(), Playback::Seeking { resume: true });
+        bench.news(SessionEvent::SeekDone { ms: 1 });
+        assert_eq!(*bench.service.state(), Playback::Playing);
     }
 
     #[test]

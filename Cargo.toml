@@ -17,6 +17,8 @@ needless_pass_by_value = "warn"
 
 [workspace.dependencies]
 windows = "0.62"
+# The `implement` macro of COM interfaces names it.
+windows-core = "0.62"
 winit = "0.30"
 # fexarium-kit 0.1.2, by commit until it has a tag.
 fx-ui = { git = "https://github.com/israeldeldesierto/fexarium-kit", rev = "2391e13a76aa20c0982a0b3f82c7c030ebcf3933" }

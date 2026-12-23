@@ -20,6 +20,9 @@ pub enum SessionEvent {
     SeekDone {
         ms: u64,
     },
+    /// The sound went to another card: what was queued for the old one is
+    /// lost, so it has to go back to where it is.
+    OutputChanged,
     /// It cannot go on, and why, said for the user.
     Failed(String),
 }

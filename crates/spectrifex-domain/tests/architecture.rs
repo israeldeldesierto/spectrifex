@@ -70,6 +70,7 @@ fn each_crate_depends_only_on_what_the_layers_allow() {
                 "spectrifex-domain",
                 FFMPEG_SYS,
                 "windows",
+                "windows-core",
                 "fx-ui",
                 "fx-win",
             ],

@@ -16,9 +16,11 @@ use super::decoder::Received;
 use super::frame::Timeline;
 use super::queue::{Message, PacketQueues, Track};
 use super::tempo::Paced;
-use crate::audio::{AudioDevice, ComThread, ProAudioThread};
+use crate::audio::{AudioDevice, ComThread, DeviceWatch, ProAudioThread};
 use crate::ffmpeg::{Frame, Packet};
 use crate::win::{Event, wait_any};
+
+mod recover;
 
 /// What the session asks of the audio thread.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -64,6 +66,10 @@ struct AudioThread {
     playing: bool,
     /// The device is running.
     started: bool,
+    /// The volume and mute last asked, for a card opened again.
+    sound: (f32, bool),
+    /// Turns that failed one after another.
+    failures: u32,
 }
 
 /// The thread's whole life. A card that cannot be used ends the session.
@@ -91,20 +97,38 @@ impl AudioThread {
             stretch,
             playing: false,
             started: false,
+            sound: (1.0, false),
+            failures: 0,
         })
     }
 
     fn run(mut self) -> Result<(), String> {
+        // Without the notices the sound stays on the card it started on.
+        let watch = DeviceWatch::new(Arc::clone(&self.setup.bell))
+            .map_err(|error| log_warn!("{error}"))
+            .ok();
         while !self.setup.control.stopping() {
-            self.obey()?;
-            self.follow_seek()?;
-            self.fill()?;
-            self.feed()?;
-            self.announce();
+            if watch.as_ref().is_some_and(DeviceWatch::take) {
+                self.reopen()?;
+            }
+            match self.turn() {
+                Ok(()) => self.failures = 0,
+                Err(reason) => self.recover(reason)?,
+            }
             let handles = [self.setup.bell.handle(), self.device.wanted.handle()];
             wait_any(&handles).ok_or("audio: la espera falló")?;
         }
         self.device.stop()
+    }
+
+    /// Obeys, decodes and feeds the card once.
+    fn turn(&mut self) -> Result<(), String> {
+        self.obey()?;
+        self.follow_seek()?;
+        self.fill()?;
+        self.feed()?;
+        self.announce();
+        Ok(())
     }
 
     fn obey(&mut self) -> Result<(), String> {
@@ -114,7 +138,10 @@ impl AudioThread {
                 AudioOrder::Pause => self.pause()?,
                 // The serial in Control says it.
                 AudioOrder::Seek => {}
-                AudioOrder::Volume(gain, muted) => self.device.set_volume(gain, muted)?,
+                AudioOrder::Volume(gain, muted) => {
+                    self.sound = (gain, muted);
+                    self.device.set_volume(gain, muted)?;
+                }
             }
         }
         Ok(())
