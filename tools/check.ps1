@@ -10,4 +10,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 cargo clippy --workspace --lib --bins -- -D clippy::unwrap_used -D clippy::indexing_slicing
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 cargo test --workspace
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+# The notices that ship with the program follow Cargo.lock.
+python tools/licenses.py --check
 exit $LASTEXITCODE

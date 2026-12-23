@@ -7,4 +7,6 @@ swresample-6.dll
 fexarium.json
 LICENSE
 THIRD_PARTY.md
+THIRD_PARTY_CRATES.md
+THIRD_PARTY_FFMPEG.md
 README.md

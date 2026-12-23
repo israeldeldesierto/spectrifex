@@ -1,6 +1,6 @@
 # Third party software
 
-Spectrifex's own code is MIT (see `LICENSE`). What follows belongs to others and keeps its licence.
+Spectrifex's own code is MIT (see `LICENSE`). What follows belongs to others and keeps its licence. The Rust crates and the fonts inside the program are in `THIRD_PARTY_CRATES.md`, which `tools/licenses.py` writes.
 
 ## FFmpeg: LGPL v3 or later
 
@@ -18,7 +18,7 @@ The build is the *LGPL shared* one of [BtbN/FFmpeg-Builds](https://github.com/Bt
 
 `crates/spectrifex-ffmpeg-sys/src/bindings.rs` is generated with bindgen from the FFmpeg headers and includes their comments.
 
-The DLLs of that build also carry other third party libraries (`ffmpeg -buildconf` lists them). Releases that do not play video yet do not include the DLLs in their zip. **Pending before the first release that includes them:** review which licence notices each of the packaged ones requires.
+The DLLs of that build also carry other third party libraries (`ffmpeg -buildconf` lists them). Their licences and notices are in `THIRD_PARTY_FFMPEG.md`.
 
 ## dav1d: 2-clause BSD
 
