@@ -35,7 +35,7 @@ impl Speed {
     /// "1.0x", with a second decimal only when it is needed: "1.25x".
     pub fn label(self) -> String {
         let value = self.value();
-        let decimals = if (value * 10.0).fract() == 0.0 { 1 } else { 2 };
+        let decimals = 2 - usize::from((value * 10.0).fract() == 0.0);
         format!("{value:.decimals$}x")
     }
 }

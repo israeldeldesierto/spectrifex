@@ -22,11 +22,7 @@ pub fn player_view(playback: &PlaybackService, chrome: Chrome) -> Model {
     let position = shown_position(playback.position(), paused);
     let fps = playback.info().and_then(video_fps);
     let duration = playback.duration().unwrap_or_default();
-    let progress = if duration > MediaTime::ZERO {
-        (position.as_secs_f64() / duration.as_secs_f64()).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let progress = fraction(position, duration);
     let settings = playback.settings();
     Model {
         title: playback.name().to_string(),
@@ -46,6 +42,14 @@ pub fn player_view(playback: &PlaybackService, chrome: Chrome) -> Model {
         view: main_view(playback),
         revision: 0,
     }
+}
+
+/// How far into the file `position` is, from 0 to 1.
+fn fraction(position: MediaTime, duration: MediaTime) -> f64 {
+    if duration <= MediaTime::ZERO {
+        return 0.0;
+    }
+    (position.as_secs_f64() / duration.as_secs_f64()).clamp(0.0, 1.0)
 }
 
 /// While it moves, the bar moves as often as the text does, once a second: the

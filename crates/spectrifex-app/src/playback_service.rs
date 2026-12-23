@@ -5,30 +5,23 @@ use std::path::Path;
 
 use spectrifex_domain::action::SeekTarget;
 use spectrifex_domain::events::AppEvent;
-use spectrifex_domain::log_warn;
 use spectrifex_domain::media::{MediaInfo, MediaTime};
 use spectrifex_domain::playback::{Playback, PlaybackEvent, next, rewind_target};
 use spectrifex_domain::ports::{MediaOpener, MediaSession, SessionEvent, SettingsStore};
 use spectrifex_domain::settings::Settings;
 use spectrifex_domain::speed::Speed;
-use spectrifex_domain::volume::{MAX_PERCENT, gain};
 
-/// How long after the last change the settings are written: not on every step
-/// of the mouse wheel.
-const SAVE_DELAY: MediaTime = MediaTime::from_micros(1_000_000);
+use crate::settings_keeper::SettingsKeeper;
+use crate::sound;
 
 pub struct PlaybackService {
     opener: Box<dyn MediaOpener>,
-    store: Box<dyn SettingsStore>,
     session: Option<Box<dyn MediaSession>>,
     state: Playback,
     /// The name of the file, for the title and the errors.
     name: String,
     speed: Speed,
-    settings: Settings,
-    /// What the store has, as far as this service knows.
-    saved: Settings,
-    save_at: Option<MediaTime>,
+    settings: SettingsKeeper,
     /// Where the seek on its way goes: the position shown until it arrives.
     seek_to: Option<MediaTime>,
     /// Play as soon as the first frame is there.
@@ -37,17 +30,13 @@ pub struct PlaybackService {
 
 impl PlaybackService {
     pub fn new(opener: Box<dyn MediaOpener>, store: Box<dyn SettingsStore>) -> Self {
-        let settings = store.load();
         Self {
             opener,
-            store,
             session: None,
             state: Playback::Empty,
             name: String::new(),
             speed: Speed::NORMAL,
-            settings,
-            saved: settings,
-            save_at: None,
+            settings: SettingsKeeper::new(store),
             seek_to: None,
             play_when_open: false,
         }
@@ -66,7 +55,7 @@ impl PlaybackService {
     }
 
     pub fn settings(&self) -> Settings {
-        self.settings
+        self.settings.current()
     }
 
     pub fn speed(&self) -> Speed {
@@ -95,10 +84,10 @@ impl PlaybackService {
             .into_owned();
         self.play_when_open = play;
         self.apply(PlaybackEvent::Open);
+        let settings = self.settings();
         match self.opener.open(path) {
-            Ok(mut session) => {
-                session.set_volume(gain(self.settings.volume), self.settings.muted);
-                self.session = Some(session);
+            Ok(session) => {
+                sound::apply(self.session.insert(session).as_mut(), settings);
                 None
             }
             Err(reason) => Some(self.fail(reason)),
@@ -110,7 +99,7 @@ impl PlaybackService {
         self.session = None;
         self.seek_to = None;
         self.apply(PlaybackEvent::Close);
-        self.save();
+        self.settings.save();
     }
 
     pub fn toggle_play(&mut self) {
@@ -189,58 +178,37 @@ impl PlaybackService {
 
     /// Moves `steps` places along the list of speeds.
     pub fn speed_step(&mut self, steps: i32) {
-        let mut speed = self.speed;
-        for _ in 0..steps.unsigned_abs() {
-            speed = if steps > 0 {
-                speed.next()
-            } else {
-                speed.prev()
-            };
-        }
+        let speed =
+            (0..steps.unsigned_abs()).fold(self.speed, |speed, _| one_step(speed, steps > 0));
         self.set_speed(speed);
     }
 
     /// Changing the volume also takes the mute off.
     pub fn volume_delta(&mut self, delta: i32, now: MediaTime) {
-        let volume = self.settings.volume.saturating_add(delta);
-        self.change_sound(
-            Settings {
-                volume: volume.clamp(0, MAX_PERCENT),
-                muted: false,
-            },
-            now,
-        );
+        self.change_sound(sound::louder(self.settings(), delta), now);
     }
 
     pub fn toggle_mute(&mut self, now: MediaTime) {
-        let settings = Settings {
-            muted: !self.settings.muted,
-            ..self.settings
-        };
-        self.change_sound(settings, now);
+        self.change_sound(sound::mute_toggled(self.settings()), now);
     }
 
     fn change_sound(&mut self, settings: Settings, now: MediaTime) {
-        if settings == self.settings {
+        if !self.settings.change(settings, now) {
             return;
         }
-        self.settings = settings;
-        self.save_at = Some(now + SAVE_DELAY);
         if let Some(session) = self.session.as_mut() {
-            session.set_volume(gain(settings.volume), settings.muted);
+            sound::apply(session.as_mut(), settings);
         }
     }
 
     /// When the settings have to be written, if they are waiting.
     pub fn next_save(&self) -> Option<MediaTime> {
-        self.save_at
+        self.settings.due()
     }
 
     /// Takes the news of the session and writes the settings when it is time.
     pub fn poll(&mut self, now: MediaTime) -> Vec<AppEvent> {
-        if self.save_at.is_some_and(|at| now >= at) {
-            self.save();
-        }
+        self.settings.save_if_due(now);
         let news = self
             .session
             .as_mut()
@@ -295,17 +263,13 @@ impl PlaybackService {
             None => false,
         }
     }
+}
 
-    fn save(&mut self) {
-        self.save_at = None;
-        if self.settings == self.saved {
-            return;
-        }
-        match self.store.save(&self.settings) {
-            Ok(()) => self.saved = self.settings,
-            Err(error) => log_warn!("the settings were not saved: {error}"),
-        }
+fn one_step(speed: Speed, faster: bool) -> Speed {
+    if faster {
+        return speed.next();
     }
+    speed.prev()
 }
 
 #[cfg(test)]

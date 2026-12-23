@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use spectrifex_domain::media::MediaInfo;
 use spectrifex_domain::ports::{DecodeBencher, MediaOpener};
 use spectrifex_domain::texts;
 
@@ -67,17 +68,15 @@ impl Command {
     /// Reads the arguments after the program's name. Without any, or with only
     /// a file, it is the player that is asked for.
     pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Self, String> {
-        let mut args = args.iter().map(AsRef::as_ref);
-        let Some(first) = args.next() else {
-            return Ok(Self::Window(None));
-        };
-        match first {
-            "help" | "--help" | "-h" => Ok(Self::Help),
-            "--version" => nothing_else(args).map(|()| Self::Version),
-            "probe" => parse_probe(args),
-            "decode-bench" => parse_decode_bench(args),
-            option if option.starts_with('-') => Err(unknown_option(option)),
-            file => nothing_else(args).map(|()| Self::Window(Some(file.into()))),
+        let args: Vec<&str> = args.iter().map(AsRef::as_ref).collect();
+        match args.as_slice() {
+            [] => Ok(Self::Window(None)),
+            ["help" | "--help" | "-h", ..] => Ok(Self::Help),
+            ["--version", rest @ ..] => nothing_else(rest).map(|()| Self::Version),
+            ["probe", rest @ ..] => parse_probe(rest),
+            ["decode-bench", rest @ ..] => parse_decode_bench(rest),
+            [option, ..] if option.starts_with('-') => Err(unknown_option(option)),
+            [file, rest @ ..] => nothing_else(rest).map(|()| Self::Window(Some(file.into()))),
         }
     }
 
@@ -87,11 +86,7 @@ impl Command {
             Self::Version => Output::done(concat!("spectrifex ", env!("CARGO_PKG_VERSION"))),
             Self::Help => Output::done(HELP),
             Self::Probe { path, json } => match engine.open(path) {
-                Ok(session) => Output::done(if *json {
-                    session.info().to_json()
-                } else {
-                    session.info().to_text()
-                }),
+                Ok(session) => Output::done(written(session.info(), *json)),
                 Err(reason) => {
                     let name = path.display().to_string();
                     Output::failed(format!("{}: {reason}", texts::cannot_open(&name)))
@@ -114,11 +109,16 @@ fn unknown_option(option: &str) -> String {
     format!("opción desconocida: {option}")
 }
 
-fn nothing_else<'a>(mut rest: impl Iterator<Item = &'a str>) -> Result<(), String> {
-    match rest.next() {
-        None => Ok(()),
-        Some(other) => Err(format!("sobra: {other}")),
+fn written(info: &MediaInfo, json: bool) -> String {
+    if json {
+        return info.to_json();
     }
+    info.to_text()
+}
+
+fn nothing_else(rest: &[&str]) -> Result<(), String> {
+    rest.first()
+        .map_or(Ok(()), |other| Err(format!("sobra: {other}")))
 }
 
 /// The one file an order works on, given what is left that is not an option.
@@ -126,44 +126,77 @@ fn one_file(file: Option<PathBuf>, order: &str) -> Result<PathBuf, String> {
     file.ok_or_else(|| format!("{order}: falta el archivo"))
 }
 
-fn take_file(file: &mut Option<PathBuf>, argument: &str) -> Result<(), String> {
+/// The file an order works on, read from `argument` when none was `taken` yet.
+fn new_file(taken: bool, argument: &str) -> Result<PathBuf, String> {
     if argument.starts_with('-') {
         return Err(unknown_option(argument));
     }
-    match file.replace(argument.into()) {
-        None => Ok(()),
-        Some(_) => Err(format!("sobra: {argument}")),
+    if taken {
+        return Err(format!("sobra: {argument}"));
     }
+    Ok(argument.into())
 }
 
-fn parse_probe<'a>(args: impl Iterator<Item = &'a str>) -> Result<Command, String> {
-    let (mut file, mut json) = (None, false);
-    for argument in args {
-        match argument {
-            "--json" => json = true,
-            other => take_file(&mut file, other)?,
+fn parse_probe(args: &[&str]) -> Result<Command, String> {
+    let start = (None, false);
+    let (file, json) = args.iter().try_fold(start, |(file, json), &argument| {
+        if argument == "--json" {
+            return Ok((file, true));
         }
-    }
+        new_file(file.is_some(), argument).map(|file| (Some(file), json))
+    })?;
     let path = one_file(file, "probe")?;
     Ok(Command::Probe { path, json })
 }
 
-fn parse_decode_bench<'a>(mut args: impl Iterator<Item = &'a str>) -> Result<Command, String> {
-    let (mut file, mut frames, mut software) = (None, BENCH_FRAMES, false);
-    while let Some(argument) = args.next() {
-        match argument {
-            "--software" => software = true,
-            "--frames" => {
-                let count = args.next().ok_or("--frames: falta el número")?;
-                frames = count
-                    .parse()
-                    .ok()
-                    .filter(|n| *n > 0)
-                    .ok_or_else(|| format!("--frames: {count} no es un número válido"))?;
-            }
-            other => take_file(&mut file, other)?,
+/// What `decode-bench` was asked so far.
+struct Bench {
+    file: Option<PathBuf>,
+    frames: u32,
+    software: bool,
+}
+
+fn bench_options(args: &[&str], bench: Bench) -> Result<Bench, String> {
+    match args {
+        [] => Ok(bench),
+        ["--software", rest @ ..] => bench_options(
+            rest,
+            Bench {
+                software: true,
+                ..bench
+            },
+        ),
+        ["--frames"] => Err("--frames: falta el número".into()),
+        ["--frames", count, rest @ ..] => {
+            let frames = frame_count(count)?;
+            bench_options(rest, Bench { frames, ..bench })
+        }
+        [argument, rest @ ..] => {
+            let file = Some(new_file(bench.file.is_some(), argument)?);
+            bench_options(rest, Bench { file, ..bench })
         }
     }
+}
+
+fn frame_count(count: &str) -> Result<u32, String> {
+    count
+        .parse()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| format!("--frames: {count} no es un número válido"))
+}
+
+fn parse_decode_bench(args: &[&str]) -> Result<Command, String> {
+    let start = Bench {
+        file: None,
+        frames: BENCH_FRAMES,
+        software: false,
+    };
+    let Bench {
+        file,
+        frames,
+        software,
+    } = bench_options(args, start)?;
     let path = one_file(file, "decode-bench")?;
     Ok(Command::DecodeBench {
         path,

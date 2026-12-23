@@ -10,9 +10,10 @@ impl MediaInfo {
             || "desconocida".to_string(),
             |d| format_position(d, None, false),
         );
-        let mut lines = vec![format!("duración {length}")];
-        lines.extend(self.streams.iter().map(stream_line));
-        lines.join("\n")
+        std::iter::once(format!("duración {length}"))
+            .chain(self.streams.iter().map(stream_line))
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 
     pub fn to_json(&self) -> String {
@@ -30,11 +31,7 @@ fn stream_line(stream: &StreamInfo) -> String {
             format!("vídeo {} {}x{}{fps}", stream.codec, size.width, size.height)
         }
         StreamKind::Audio(audio) => {
-            let channels = if audio.channels == 1 {
-                "canal"
-            } else {
-                "canales"
-            };
+            let channels = channels_word(audio.channels);
             format!(
                 "audio {} {} {channels} {} Hz",
                 stream.codec, audio.channels, audio.sample_rate
@@ -46,12 +43,22 @@ fn stream_line(stream: &StreamInfo) -> String {
         .language
         .as_deref()
         .map_or_else(String::new, |l| format!(" [{l}]"));
-    let default = if stream.is_default {
-        " (por defecto)"
-    } else {
-        ""
-    };
+    let default = default_mark(stream.is_default);
     format!("#{} {what}{language}{default}", stream.index)
+}
+
+fn channels_word(count: impl Into<u32>) -> &'static str {
+    if count.into() == 1 {
+        return "canal";
+    }
+    "canales"
+}
+
+fn default_mark(is_default: bool) -> &'static str {
+    if is_default {
+        return " (por defecto)";
+    }
+    ""
 }
 
 #[cfg(test)]

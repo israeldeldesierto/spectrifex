@@ -12,17 +12,6 @@ const PENDING: &[&str] = &[
     "apps/spectrifex/src/os/windows.rs",
     "apps/spectrifex/src/window/mod.rs",
     "apps/spectrifex/src/window/mouse.rs",
-    "crates/spectrifex-app/src/command.rs",
-    "crates/spectrifex-app/src/core.rs",
-    "crates/spectrifex-app/src/playback_service.rs",
-    "crates/spectrifex-app/src/rig.rs",
-    "crates/spectrifex-app/src/view.rs",
-    "crates/spectrifex-domain/src/decode_report.rs",
-    "crates/spectrifex-domain/src/layout.rs",
-    "crates/spectrifex-domain/src/media_report.rs",
-    "crates/spectrifex-domain/src/speed.rs",
-    "crates/spectrifex-domain/src/sync.rs",
-    "crates/spectrifex-domain/src/tracks.rs",
     "crates/spectrifex-platform/src/audio/wasapi.rs",
     "crates/spectrifex-platform/src/ffmpeg/error.rs",
     "crates/spectrifex-platform/src/ffmpeg/handles.rs",
@@ -65,7 +54,9 @@ const PENDING: &[&str] = &[
 const PLATFORM: &str = "crates/spectrifex-platform/";
 
 fn is_for_tests(file: &Source) -> bool {
-    file.shown.ends_with("/tests.rs") || file.shown.contains("/test")
+    file.shown.ends_with("/tests.rs")
+        || file.shown.contains("/test")
+        || file.shown.ends_with("/rig.rs")
 }
 
 /// `if a { x } else { y }`, or its disguise: a `match` on a `bool`. A

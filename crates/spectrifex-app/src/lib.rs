@@ -9,6 +9,8 @@ pub mod core;
 pub mod playback_service;
 #[cfg(test)]
 mod rig;
+mod settings_keeper;
+mod sound;
 #[cfg(test)]
 mod testing;
 

@@ -19,12 +19,12 @@ pub enum FrameDecision {
 pub fn decide_frame(next_pts: MediaTime, clock: MediaTime, refresh: MediaTime) -> FrameDecision {
     let half = MediaTime::from_micros(refresh.as_micros() / 2);
     if clock - next_pts > refresh {
-        FrameDecision::Drop
-    } else if next_pts - clock <= half {
-        FrameDecision::Show
-    } else {
-        FrameDecision::WaitUntil(next_pts - half)
+        return FrameDecision::Drop;
     }
+    if next_pts - clock <= half {
+        return FrameDecision::Show;
+    }
+    FrameDecision::WaitUntil(next_pts - half)
 }
 
 /// Where the audio is: it started at `base` and the device has played

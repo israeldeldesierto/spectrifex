@@ -48,19 +48,22 @@ pub fn fit(video: PixelSize, sample_aspect: (u32, u32), rotation: Rotation, area
     if wide == 0 || tall == 0 || area.width == 0 || area.height == 0 {
         return centred(PixelSize::default(), area);
     }
+    centred(contained(wide, tall, area), area)
+}
+
+/// The size with the shape `wide` by `tall` that touches two sides of `area`.
+fn contained(wide: u128, tall: u128, area: Rect) -> PixelSize {
     let full_height = scaled(area.width, tall, wide);
-    let size = if full_height <= area.height {
-        PixelSize {
+    if full_height <= area.height {
+        return PixelSize {
             width: area.width,
             height: full_height,
-        }
-    } else {
-        PixelSize {
-            width: scaled(area.height, wide, tall),
-            height: area.height,
-        }
-    };
-    centred(size, area)
+        };
+    }
+    PixelSize {
+        width: scaled(area.height, wide, tall),
+        height: area.height,
+    }
 }
 
 /// `length * to / from` to the nearest pixel, never less than one.

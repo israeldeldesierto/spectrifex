@@ -51,8 +51,10 @@ impl Core {
             controls_visible: true,
             full_screen: false,
         };
-        let mut model = player_view(&playback, chrome);
-        model.revision = 1;
+        let model = Model {
+            revision: 1,
+            ..player_view(&playback, chrome)
+        };
         let active_at = ports.clock.monotonic();
         Self {
             playback,
@@ -178,11 +180,15 @@ impl Core {
             self.chrome.controls_visible = visible;
             self.host.show_cursor(visible);
         }
-        let mut model = player_view(&self.playback, self.chrome);
-        model.revision = self.model.revision;
+        let model = Model {
+            revision: self.model.revision,
+            ..player_view(&self.playback, self.chrome)
+        };
         if model != self.model {
-            model.revision += 1;
-            self.model = model;
+            self.model = Model {
+                revision: model.revision + 1,
+                ..model
+            };
         }
     }
 }

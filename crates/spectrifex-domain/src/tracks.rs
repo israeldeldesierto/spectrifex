@@ -5,11 +5,15 @@ use crate::media::{StreamInfo, StreamKind};
 /// The number (its `index` in the file) of the audio track to play: the one the
 /// file marks as default, if not the first one. `None` without audio.
 pub fn pick_audio(tracks: &[StreamInfo]) -> Option<usize> {
-    let mut audio = tracks
-        .iter()
-        .filter(|t| matches!(t.kind, StreamKind::Audio(_)));
-    let first = audio.clone().next();
-    audio.find(|t| t.is_default).or(first).map(|t| t.index)
+    let audio = || {
+        tracks
+            .iter()
+            .filter(|t| matches!(t.kind, StreamKind::Audio(_)))
+    };
+    audio()
+        .find(|t| t.is_default)
+        .or_else(|| audio().next())
+        .map(|t| t.index)
 }
 
 #[cfg(test)]
