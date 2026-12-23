@@ -1,6 +1,8 @@
 //! The whole engine without a window, on the test clips. They need the GPU and
 //! the sound card (the session is muted: nothing is heard).
 
+mod formats;
+
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
