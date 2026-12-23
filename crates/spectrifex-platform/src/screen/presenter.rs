@@ -8,15 +8,14 @@ use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use fx_ui::draw::DrawList;
-use spectrifex_domain::layout::{PixelSize, Rect, fit};
+use spectrifex_domain::layout::{PixelSize, Rect};
 use spectrifex_domain::log_error;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::SessionEvent;
 use spectrifex_domain::presentation::{Head, Moment, NextStep, next_step};
 
-use super::swapchain::Swapchain;
-use crate::gpu::{Gpu, Picture, VideoPainter};
-use crate::overlay::Overlay;
+use super::drawing::Drawing;
+use crate::gpu::GpuSlot;
 use crate::session::{DecodedFrame, FrameItem, Shared, lock};
 use crate::win::{Event, Timer, wait_any};
 
@@ -42,11 +41,14 @@ const USUAL_REFRESH: MediaTime = MediaTime::from_micros(16_667);
 const SHORTEST_SLEEP: Duration = Duration::from_millis(1);
 
 pub struct Presenter {
-    gpu: Arc<Gpu>,
-    swapchain: Swapchain,
-    painter: VideoPainter,
-    /// The title bar and the card; `None` if they could not be made.
-    overlay: Option<Overlay>,
+    gpu: Arc<GpuSlot>,
+    window: isize,
+    icons: &'static [u8],
+    /// `None` when a lost device could not be replaced.
+    drawing: Option<Drawing>,
+    /// What goes over the video, kept for a new device.
+    card: DrawList,
+    size: PixelSize,
     /// Where the video goes; the whole window until it is said.
     video_area: Option<Rect>,
     source: Option<Arc<Shared>>,
@@ -64,13 +66,21 @@ pub struct Presenter {
 }
 
 impl Presenter {
-    pub fn new(gpu: Arc<Gpu>, swapchain: Swapchain, overlay: Option<Overlay>) -> Self {
-        Self {
-            painter: VideoPainter::new(Arc::clone(&gpu)),
-            overlay,
-            video_area: None,
+    pub fn new(
+        gpu: Arc<GpuSlot>,
+        window: isize,
+        size: PixelSize,
+        icons: &'static [u8],
+    ) -> Result<Self, String> {
+        let drawing = Drawing::new(gpu.current()?, window, size, icons)?;
+        Ok(Self {
             gpu,
-            swapchain,
+            window,
+            icons,
+            drawing: Some(drawing),
+            card: DrawList::default(),
+            size,
+            video_area: None,
             source: None,
             current: None,
             hidden: false,
@@ -78,7 +88,7 @@ impl Presenter {
             refresh: USUAL_REFRESH,
             last_ends: MediaTime::ZERO,
             ended: None,
-        }
+        })
     }
 
     /// Runs until told to stop.
@@ -119,8 +129,9 @@ impl Presenter {
             Order::Resize(size) => self.resize(size),
             Order::Refresh(period) => self.refresh = period,
             Order::Overlay(list) => {
-                if let Some(overlay) = &mut self.overlay {
-                    overlay.set(list);
+                self.card = list.clone();
+                if let Some(drawing) = &mut self.drawing {
+                    drawing.show(list);
                 }
                 self.dirty = true;
             }
@@ -129,6 +140,7 @@ impl Presenter {
                 self.dirty = true;
             }
             Order::Attach(source) => {
+                self.follow_device();
                 self.clear();
                 self.source = Some(source);
             }
@@ -147,26 +159,59 @@ impl Presenter {
         self.current = None;
         self.ended = None;
         self.last_ends = MediaTime::ZERO;
-        self.painter = VideoPainter::new(Arc::clone(&self.gpu));
+        if let Some(drawing) = &mut self.drawing {
+            drawing.forget_video();
+        }
         self.dirty = true;
     }
 
     fn resize(&mut self, size: PixelSize) {
         self.hidden = size.width == 0 || size.height == 0;
-        if self.hidden || self.swapchain.size() == (size.width, size.height) {
+        if self.hidden {
             return;
         }
-        self.painter.forget_targets();
-        if let Some(overlay) = &mut self.overlay {
-            overlay.let_go();
-        }
-        if let Err(error) = self.swapchain.resize((size.width, size.height)) {
-            log_error!("{error}");
-        }
-        if let Some(overlay) = &mut self.overlay {
-            overlay.resized();
+        self.size = size;
+        if let Some(drawing) = &mut self.drawing {
+            drawing.resize(size);
         }
         self.dirty = true;
+    }
+
+    /// Draws with the device in use from now on, if it is another one.
+    fn follow_device(&mut self) {
+        let gpu = match self.gpu.current() {
+            Ok(gpu) => gpu,
+            Err(error) => return log_error!("{error}"),
+        };
+        if self
+            .drawing
+            .as_ref()
+            .is_some_and(|d| Arc::ptr_eq(&d.gpu, &gpu))
+        {
+            return;
+        }
+        // A window takes one swapchain at a time: the old one goes first.
+        self.current = None;
+        if let Some(old) = self.drawing.take() {
+            old.release();
+        }
+        self.drawing = Drawing::new(gpu, self.window, self.size, self.icons)
+            .map_err(|error| log_error!("{error}"))
+            .ok();
+        if let Some(drawing) = &mut self.drawing {
+            drawing.show(self.card.clone());
+        }
+        self.dirty = true;
+    }
+
+    /// The device went away: the session is told, its frames are useless, and
+    /// the screen starts again on a new one.
+    fn recover(&mut self) {
+        if let Some(source) = &self.source {
+            source.control.tell(SessionEvent::GpuLost);
+        }
+        self.clear();
+        self.follow_device();
     }
 
     /// Does everything that is due and says how long until more is; `None`
@@ -254,49 +299,17 @@ impl Presenter {
         if self.hidden {
             return;
         }
-        self.swapchain.wait_for_room();
-        let drawn = self.draw().and_then(|()| self.swapchain.present());
-        if let Err(error) = drawn {
-            log_error!("{error}");
-        }
-    }
-
-    /// The picture, as large as it fits, over black, and the card over it.
-    fn draw(&mut self) -> Result<(), String> {
-        let (width, height) = self.swapchain.size();
-        let whole = Rect {
-            x: 0,
-            y: 0,
-            width,
-            height,
+        let Some(drawing) = &mut self.drawing else {
+            return;
         };
-        let room = self.video_area.unwrap_or(whole);
-        match (&self.current, &self.source) {
-            (Some(frame), Some(source)) => {
-                let visible = PixelSize {
-                    width: frame.size.0,
-                    height: frame.size.1,
-                };
-                let look = &source.look;
-                let area = fit(visible, look.sample_aspect, look.rotation, room);
-                let (texture, slice) = frame.surface();
-                let picture = Picture {
-                    texture,
-                    slice,
-                    size: frame.size,
-                    color: look.color,
-                    rotation: look.rotation,
-                    interlaced: frame.interlaced,
-                };
-                let target = self.swapchain.back_buffer()?;
-                self.painter.paint(&picture, target, area)?;
-            }
-            _ => self.swapchain.clear_black(&self.gpu)?,
-        }
-        let Some(overlay) = &mut self.overlay else {
-            return Ok(());
+        let video = self.current.as_ref().zip(self.source.as_deref());
+        let Err(error) = drawing.present(video, self.video_area) else {
+            return;
         };
-        overlay.put_over(self.swapchain.back_buffer()?)
+        log_error!("{error}");
+        if drawing.gpu.lost() {
+            self.recover();
+        }
     }
 }
 

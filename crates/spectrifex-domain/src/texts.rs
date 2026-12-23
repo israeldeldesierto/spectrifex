@@ -17,6 +17,9 @@ pub const DROP_HINT: &str = "Arrastra un vídeo aquí o pulsa Ctrl+O";
 /// The reason when the file cannot be read as what it says it is.
 pub const DAMAGED_FILE: &str = "El archivo está dañado";
 
+/// The reason when the graphics card stopped working twice.
+pub const GPU_LOST: &str = "La tarjeta gráfica dejó de responder";
+
 /// The reason when the file is not there.
 pub const MISSING_FILE: &str = "No se encuentra el archivo";
 

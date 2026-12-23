@@ -23,6 +23,8 @@ pub enum SessionEvent {
     /// The sound went to another card: what was queued for the old one is
     /// lost, so it has to go back to where it is.
     OutputChanged,
+    /// The graphics device went away: the file has to be opened again.
+    GpuLost,
     /// It cannot go on, and why, said for the user.
     Failed(String),
 }

@@ -43,6 +43,12 @@ impl Gpu {
             video_context,
         })
     }
+
+    /// Whether the driver took the device away: nothing made with it works.
+    pub fn lost(&self) -> bool {
+        // SAFETY: a live device.
+        unsafe { self.device.GetDeviceRemovedReason() }.is_err()
+    }
 }
 
 fn create_device() -> Result<(ID3D11Device, ID3D11DeviceContext), String> {

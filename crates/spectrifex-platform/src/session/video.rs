@@ -65,10 +65,18 @@ impl VideoThread {
                 Message::End { .. } => self.finish(&mut run, &mut uploader),
             };
             if let Err(reason) = result {
-                self.control.tell(SessionEvent::Failed(reason));
+                self.control.tell(self.why(reason));
                 return;
             }
         }
+    }
+
+    /// A lost device is not the file's fault.
+    fn why(&self, reason: String) -> SessionEvent {
+        if self.gpu.lost() {
+            return SessionEvent::GpuLost;
+        }
+        SessionEvent::Failed(reason)
     }
 
     fn start(&mut self, serial: u64) -> Run {
@@ -100,6 +108,7 @@ impl VideoThread {
                     }
                 }
                 Ok(Received::NeedsInput | Received::Drained) => return Ok(()),
+                Err(error) if self.gpu.lost() => return Err(error),
                 Err(error) => {
                     log_warn!("video: a frame was skipped: {error}");
                     return Ok(());

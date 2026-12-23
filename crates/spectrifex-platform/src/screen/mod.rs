@@ -1,6 +1,7 @@
 //! The screen: the swapchain of the window and the thread that presents on it.
 //! It is the one seam between a session and the window.
 
+mod drawing;
 mod presenter;
 mod swapchain;
 
@@ -10,14 +11,12 @@ use std::thread::{self, JoinHandle};
 
 use fx_ui::draw::DrawList;
 use spectrifex_domain::layout::{PixelSize, Rect};
+use spectrifex_domain::log_warn;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Surface;
-use spectrifex_domain::{log_error, log_warn};
 
 use self::presenter::{Order, Presenter};
-use self::swapchain::Swapchain;
-use crate::gpu::Gpu;
-use crate::overlay::Overlay;
+use crate::gpu::GpuSlot;
 use crate::session::{FfmpegOpener, Screen, Shared, Waker};
 use crate::win::{Event, Timer};
 
@@ -73,13 +72,8 @@ pub fn create(
     waker: Waker,
     icons: &'static [u8],
 ) -> Result<(D3dSurface, FfmpegOpener, Card), String> {
-    let gpu = Arc::new(Gpu::new()?);
-    let swapchain = Swapchain::new(&gpu, window, (size.width, size.height))?;
-    // Without it the video still plays, only without the card.
-    let overlay = Overlay::new(Arc::clone(&gpu), icons)
-        .map_err(|error| log_error!("the card cannot be drawn: {error}"))
-        .ok();
-    let presenter = Presenter::new(Arc::clone(&gpu), swapchain, overlay);
+    let gpu = Arc::new(GpuSlot::default());
+    let presenter = Presenter::new(Arc::clone(&gpu), window, size, icons)?;
     let (orders, received) = channel();
     let bell = Arc::new(Event::new()?);
     let timer = Timer::new()?;

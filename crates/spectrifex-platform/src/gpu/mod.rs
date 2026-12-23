@@ -3,6 +3,8 @@
 
 mod device;
 mod painter;
+mod slot;
 
 pub use device::Gpu;
 pub use painter::{FieldOrder, Picture, Target, VideoPainter};
+pub use slot::GpuSlot;

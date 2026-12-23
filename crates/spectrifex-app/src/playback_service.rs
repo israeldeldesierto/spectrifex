@@ -1,18 +1,20 @@
 //! The open file: its session, the state of its playback and the settings that
 //! go with it. It gets the time as a parameter.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use spectrifex_domain::action::SeekTarget;
 use spectrifex_domain::events::AppEvent;
 use spectrifex_domain::media::{MediaInfo, MediaTime};
 use spectrifex_domain::playback::{Playback, PlaybackEvent, next, rewind_target};
-use spectrifex_domain::ports::{MediaOpener, MediaSession, SessionEvent, SettingsStore};
+use spectrifex_domain::ports::{MediaOpener, MediaSession, SettingsStore};
 use spectrifex_domain::settings::Settings;
 use spectrifex_domain::speed::Speed;
 
 use crate::settings_keeper::SettingsKeeper;
 use crate::sound;
+
+mod news;
 
 pub struct PlaybackService {
     opener: Box<dyn MediaOpener>,
@@ -26,6 +28,12 @@ pub struct PlaybackService {
     seek_to: Option<MediaTime>,
     /// Play as soon as the first frame is there.
     play_when_open: bool,
+    /// The file last opened.
+    path: PathBuf,
+    /// Where to go once it is open again after a lost device.
+    resume_at: Option<(MediaTime, Speed)>,
+    /// It was already opened again for a lost device.
+    reopened: bool,
 }
 
 impl PlaybackService {
@@ -39,6 +47,9 @@ impl PlaybackService {
             settings: SettingsKeeper::new(store),
             seek_to: None,
             play_when_open: false,
+            path: PathBuf::new(),
+            resume_at: None,
+            reopened: false,
         }
     }
 
@@ -77,6 +88,9 @@ impl PlaybackService {
         self.session = None;
         self.seek_to = None;
         self.speed = Speed::NORMAL;
+        self.path = path.to_path_buf();
+        self.reopened = false;
+        self.resume_at = None;
         self.name = path
             .file_name()
             .unwrap_or(path.as_os_str())
@@ -206,46 +220,6 @@ impl PlaybackService {
         self.settings.due()
     }
 
-    /// Takes the news of the session and writes the settings when it is time.
-    pub fn poll(&mut self, now: MediaTime) -> Vec<AppEvent> {
-        self.settings.save_if_due(now);
-        let news = self
-            .session
-            .as_mut()
-            .map(|s| s.drain_events())
-            .unwrap_or_default();
-        news.into_iter().filter_map(|n| self.on_news(n)).collect()
-    }
-
-    fn on_news(&mut self, news: SessionEvent) -> Option<AppEvent> {
-        match news {
-            SessionEvent::FirstFrame => {
-                if self.apply(PlaybackEvent::FirstFrame) && self.play_when_open {
-                    self.play();
-                }
-            }
-            SessionEvent::SeekDone { .. } => {
-                if self.apply(PlaybackEvent::SeekDone) {
-                    self.seek_to = None;
-                }
-            }
-            SessionEvent::Ended => {
-                if self.apply(PlaybackEvent::Ended) {
-                    self.seek_to = None;
-                    // Nothing more to play: the sound card is let go.
-                    if let Some(session) = self.session.as_mut() {
-                        session.pause();
-                    }
-                }
-            }
-            SessionEvent::OutputChanged => {
-                self.seek(SeekTarget::Time(self.position()), true);
-            }
-            SessionEvent::Failed(reason) => return Some(self.fail(reason)),
-        }
-        None
-    }
-
     fn fail(&mut self, reason: String) -> AppEvent {
         self.apply(PlaybackEvent::Failed(reason.clone()));
         self.session = None;
@@ -277,7 +251,10 @@ fn one_step(speed: Speed, faster: bool) -> Speed {
 
 #[cfg(test)]
 mod tests {
+    use spectrifex_domain::events::AppEvent;
     use spectrifex_domain::ports::Clock;
+    use spectrifex_domain::ports::SessionEvent;
+    use spectrifex_domain::texts;
 
     use super::*;
     use crate::testing::{FakeOpener, FakeSettings, Order};
@@ -329,6 +306,26 @@ mod tests {
         fn orders(&self) -> Vec<Order> {
             self.opener.orders.borrow().clone()
         }
+    }
+
+    #[test]
+    fn a_lost_device_reopens_where_it_was_and_the_second_time_fails() {
+        let mut bench = Bench::opened(true);
+        bench.service.seek(SeekTarget::Time(secs(40)), true);
+        bench.news(SessionEvent::SeekDone { ms: 1 });
+        bench.opener.orders.borrow_mut().clear();
+        bench.opener.orders.borrow_mut().clear();
+        assert!(bench.news(SessionEvent::GpuLost).is_empty());
+        // Nothing is asked of the new session until it shows its first frame.
+        assert!(!bench.orders().iter().any(|o| matches!(o, Order::Seek(..))));
+        bench.news(SessionEvent::FirstFrame);
+        assert!(bench.orders().contains(&Order::Seek(secs(40), true)));
+        assert_eq!(*bench.service.state(), Playback::Seeking { resume: true });
+        let failed = bench.news(SessionEvent::GpuLost);
+        assert!(matches!(
+            failed.as_slice(),
+            [AppEvent::OpenFailed { reason, .. }] if reason == texts::GPU_LOST
+        ));
     }
 
     #[test]

@@ -1,6 +1,5 @@
 //! Opens a file with FFmpeg: what it has, and what its threads need to start.
 
-use std::cell::OnceCell;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -16,14 +15,14 @@ use super::frame::Timeline;
 use super::live::{FfmpegSession, Screen};
 use super::read_info::{media_info, start_time};
 use crate::ffmpeg::{FormatCtx, Parameters, init_logging};
-use crate::gpu::Gpu;
+use crate::gpu::{Gpu, GpuSlot};
 
 /// How much of the file is read to find out what it has.
 const PROBE_OPTIONS: [(&str, &str); 2] = [("probesize", "1000000"), ("analyzeduration", "1000000")];
 
 pub struct FfmpegOpener {
-    /// Made the first time something needs it.
-    gpu: OnceCell<Arc<Gpu>>,
+    /// The device is made the first time something needs it.
+    gpu: Arc<GpuSlot>,
     /// Rung when a session has news.
     waker: Waker,
     /// Where the video is shown; the console has none.
@@ -47,26 +46,22 @@ impl FfmpegOpener {
     pub fn with_waker(waker: Arc<dyn Fn() + Send + Sync>) -> Self {
         init_logging();
         Self {
-            gpu: OnceCell::new(),
+            gpu: Arc::default(),
             waker,
             screen: None,
         }
     }
 
-    /// For the window whose screen draws with `gpu`.
-    pub fn on_screen(gpu: Arc<Gpu>, screen: Arc<dyn Screen>, waker: Waker) -> Self {
+    /// For the window whose screen draws with the device of `gpu`.
+    pub fn on_screen(gpu: Arc<GpuSlot>, screen: Arc<dyn Screen>, waker: Waker) -> Self {
         let mut opener = Self::with_waker(waker);
-        opener.gpu = OnceCell::from(gpu);
+        opener.gpu = gpu;
         opener.screen = Some(screen);
         opener
     }
 
     pub(super) fn gpu(&self) -> Result<Arc<Gpu>, String> {
-        if let Some(gpu) = self.gpu.get() {
-            return Ok(Arc::clone(gpu));
-        }
-        let gpu = Arc::new(Gpu::new()?);
-        Ok(Arc::clone(self.gpu.get_or_init(|| gpu)))
+        self.gpu.current()
     }
 }
 
