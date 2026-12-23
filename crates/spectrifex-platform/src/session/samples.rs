@@ -62,8 +62,8 @@ impl SampleQueue {
             }
             self.started = true;
         }
-        self.samples
-            .extend(&samples[from * self.channels..frames * self.channels]);
+        let kept = samples.get(from * self.channels..frames * self.channels);
+        self.samples.extend(kept.unwrap_or_default());
     }
 
     /// Fills `out`, which holds whole frames and no more than there are.
@@ -72,7 +72,7 @@ impl SampleQueue {
         for (to, from) in out.iter_mut().zip(self.samples.drain(..count)) {
             *to = from;
         }
-        out[count..].fill(0.0);
+        out.iter_mut().skip(count).for_each(|sample| *sample = 0.0);
     }
 
     pub fn is_empty(&self) -> bool {

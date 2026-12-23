@@ -73,7 +73,8 @@ fn row(plane: Plane<'_>, index: usize, length: usize) -> Option<&[u8]> {
 fn copy_rows(to: &mut [u8], pitch: usize, from: Plane<'_>, length: usize, rows: usize) -> bool {
     to.chunks_mut(pitch).take(rows).enumerate().all(|(n, out)| {
         row(from, n, length)
-            .map(|bytes| out[..length].copy_from_slice(bytes))
+            .zip(out.get_mut(..length))
+            .map(|(bytes, out)| out.copy_from_slice(bytes))
             .is_some()
     })
 }

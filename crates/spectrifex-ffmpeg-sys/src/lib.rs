@@ -10,7 +10,8 @@
     non_upper_case_globals,
     dead_code,
     clippy::all,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    clippy::indexing_slicing
 )]
 
 include!("bindings.rs");

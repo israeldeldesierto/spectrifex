@@ -108,6 +108,8 @@ impl Letters {
         })
     }
 
+    // Goes away with this painter (block 2 of the plan).
+    #[allow(clippy::indexing_slicing)]
     fn face(&self, face: Face) -> &Loaded {
         &self.faces[face as usize]
     }

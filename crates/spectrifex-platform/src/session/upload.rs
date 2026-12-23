@@ -143,14 +143,16 @@ unsafe fn planes<'a>(
     size: Size,
 ) -> Result<(Plane<'a>, Chroma<'a>), String> {
     let plane = |index: usize, rows: usize, length: usize| -> Result<Plane<'a>, String> {
-        let stride = usize::try_from(frame.linesize[index])
+        let (Some(&line), Some(&data)) = (frame.linesize.get(index), frame.data.get(index)) else {
+            return Err("el fotograma está mal formado".into());
+        };
+        let stride = usize::try_from(line)
             .ok()
-            .filter(|&s| s >= length && !frame.data[index].is_null())
+            .filter(|&s| s >= length && !data.is_null())
             .ok_or("el fotograma está mal formado")?;
         // SAFETY: the decoder gives `rows` rows `stride` apart; the last one
         // holds at least `length` bytes.
-        let bytes =
-            unsafe { std::slice::from_raw_parts(frame.data[index], stride * (rows - 1) + length) };
+        let bytes = unsafe { std::slice::from_raw_parts(data, stride * (rows - 1) + length) };
         Ok(Plane { bytes, stride })
     };
     if size.width == 0 || size.height == 0 {

@@ -27,7 +27,7 @@ The arrows only go down. `app` and `platform` do not see each other.
 
 1. Whatever touches hardware, disk, network, clock or window goes behind a port of `domain`, named after what is needed (`Clock`), not after how it is done. The real adapter lives in `platform`.
 2. The recipe for a new feature: rules in `domain` with tests → port → service in `app` with a fake → adapter in `platform` (measured on the real machine) → output or view → wiring in the binary.
-3. Guards (`crates/spectrifex-domain/tests/architecture.rs`): allowed dependencies per crate, no source over 400 lines (1000 in `tests.rs`), no `println!` except the listed exceptions with their reason, and `unsafe` only in `platform`.
+3. Guards (`crates/spectrifex-domain/tests/`): `architecture.rs` checks allowed dependencies per crate, no source over 250 lines (1000 in `tests.rs`), no `println!` except the listed exceptions with their reason, and `unsafe` only in `platform`. `style.rs` checks that production code has no `else` and that `mut` only appears in `platform`, with its `// MUT:` reason. Clippy denies `unwrap()` and indexing. Files listed as pending may only leave the list.
 4. Errors: `Result<_, String>` through the ports; what the user must know goes to the output of the command; the rest to `log_info!`/`log_warn!`/`log_error!`.
 5. Portable: the `windows` crate only in `platform`; outside Windows the binary says it has no adapters yet.
 

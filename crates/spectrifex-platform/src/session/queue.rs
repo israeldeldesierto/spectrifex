@@ -25,6 +25,22 @@ pub enum Track {
     Audio = 1,
 }
 
+impl Track {
+    /// The one of this track out of `[video, audio]`.
+    fn pick<T>(self, pair: [T; 2]) -> T {
+        let [video, audio] = pair;
+        match self {
+            Self::Video => video,
+            Self::Audio => audio,
+        }
+    }
+
+    fn of<T>(self, pair: &mut [T; 2]) -> &mut T {
+        let [video, audio] = pair;
+        self.pick([video, audio])
+    }
+}
+
 /// What the demuxer hands to a decoder.
 #[derive(Debug, PartialEq)]
 pub enum Message<P> {
@@ -64,7 +80,12 @@ impl<P> Packets<P> {
     /// another is hungry: a badly interleaved file would stall.
     fn full(&self, limits: QueueLimits) -> bool {
         let lengths = [limits.video_packets, limits.audio_packets];
-        let hungry = (0..2).any(|i| self.active[i] && self.queues[i].len() < lengths[i]);
+        let hungry = self
+            .active
+            .iter()
+            .zip(&self.queues)
+            .zip(lengths)
+            .any(|((active, queue), length)| *active && queue.len() < length);
         self.bytes >= limits.max_bytes || !hungry
     }
 }
@@ -97,11 +118,12 @@ impl<P> PacketQueues<P> {
     /// Adds without waiting: waiting is [`Self::wait_for_room`]'s job.
     pub fn push(&self, track: Track, message: Message<P>) {
         let mut inner = lock(&self.inner);
-        if inner.closed || !inner.active[track as usize] {
+        let [video, audio] = inner.active;
+        if inner.closed || !track.pick([video, audio]) {
             return;
         }
         inner.bytes += message.size();
-        inner.queues[track as usize].push_back(message);
+        track.of(&mut inner.queues).push_back(message);
         drop(inner);
         self.changed.notify_all();
         if track == Track::Audio {
@@ -173,7 +195,7 @@ impl<P> PacketQueues<P> {
 }
 
 fn take<P>(inner: &mut Packets<P>, track: Track) -> Option<Message<P>> {
-    let message = inner.queues[track as usize].pop_front()?;
+    let message = track.of(&mut inner.queues).pop_front()?;
     inner.bytes -= message.size();
     Some(message)
 }

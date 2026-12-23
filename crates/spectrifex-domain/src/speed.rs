@@ -18,7 +18,8 @@ impl Speed {
 
     /// How many seconds of the file go by in one second.
     pub fn value(self) -> f64 {
-        SPEEDS[self.0]
+        // Every `Speed` is made inside the list.
+        SPEEDS.get(self.0).copied().unwrap_or(1.0)
     }
 
     /// The next faster one; the fastest stays.

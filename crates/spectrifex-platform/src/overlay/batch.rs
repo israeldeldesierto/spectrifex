@@ -217,6 +217,8 @@ impl Batch {
         Ok(true)
     }
 
+    // Goes away with this painter (block 2 of the plan).
+    #[allow(clippy::indexing_slicing)]
     fn push(&mut self, area: [f32; 4], color: Rgba, kind: f32, radius: f32) -> &mut Instance {
         self.instances.push(Instance {
             area,
