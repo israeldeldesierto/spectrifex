@@ -25,9 +25,9 @@ use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::ModifiersState;
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
-use winit::platform::windows::WindowAttributesExtWindows;
+use winit::platform::windows::{IconExtWindows, WindowAttributesExtWindows};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use winit::window::{Window, WindowId};
+use winit::window::{Icon, Window, WindowId};
 
 use crate::os::WindowHost;
 
@@ -91,7 +91,12 @@ struct Player {
 
 impl App {
     fn open_player(&self, events: &ActiveEventLoop) -> Result<Player, String> {
+        // The resource `build.rs` embeds. Up to 32 px it holds the simplified
+        // drawing, the one for the taskbar.
+        let icon = Icon::from_resource(1, Some(PhysicalSize::new(32, 32))).ok();
         let attributes = Window::default_attributes()
+            .with_window_icon(icon.clone())
+            .with_taskbar_icon(icon)
             .with_title(APP_NAME)
             .with_inner_size(FIRST_SIZE)
             .with_min_inner_size(SMALLEST_SIZE)

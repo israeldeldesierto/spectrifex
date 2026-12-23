@@ -16,6 +16,9 @@ spectrifex-app = { path = "../../crates/spectrifex-app" }
 spectrifex-ui = { path = "../../crates/spectrifex-ui" }
 winit.workspace = true
 
+[build-dependencies]
+winresource = "0.1.34"
+
 # Only for src/os/windows.rs.
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [

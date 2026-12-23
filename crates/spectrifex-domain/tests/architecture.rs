@@ -89,6 +89,8 @@ fn each_crate_depends_only_on_what_the_layers_allow() {
                 "spectrifex-ui",
                 "windows",
                 "winit",
+                // The build script embeds the icon.
+                "winresource",
             ],
         ),
     ];
@@ -188,7 +190,11 @@ fn what_is_listed_as_too_big_still_is() {
 
 /// Where the program may print straight to the console, and why. Every other
 /// message goes through the log (`log_info!`, `log_warn!`, `log_error!`).
-const PRINT_EXCEPTIONS: [(&str, &str); 3] = [
+const PRINT_EXCEPTIONS: [(&str, &str); 4] = [
+    (
+        "apps/spectrifex/build.rs",
+        "a build script talks to cargo through its standard output",
+    ),
     (
         "crates/spectrifex-ffmpeg-sys/build.rs",
         "a build script talks to cargo through its standard output",
