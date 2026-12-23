@@ -137,7 +137,6 @@ fn only_the_platform_depends_on_the_ffmpeg_bindings() {
 /// Files from before the limit of 250 lines. The list only shrinks: a file
 /// that fits and is still here fails the test.
 const TOO_BIG: &[&str] = &[
-    "crates/spectrifex-platform/src/gpu/painter.rs",
     "crates/spectrifex-platform/src/screen/presenter.rs",
     "crates/spectrifex-platform/src/session/audio.rs",
     "crates/spectrifex-platform/src/session/live.rs",

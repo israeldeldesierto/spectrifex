@@ -7,6 +7,7 @@ use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
 use spectrifex_domain::color::{ColorSpaceId, color_space};
+use spectrifex_domain::layout::Rotation;
 use spectrifex_domain::log_warn;
 use spectrifex_domain::media::{MediaInfo, MediaTime, PlaybackStats, QueueLimits, StreamKind};
 use spectrifex_domain::ports::{MediaSession, SessionEvent};
@@ -84,6 +85,8 @@ pub struct Look {
     pub color: ColorSpaceId,
     /// The shape of one stored pixel, width to height.
     pub sample_aspect: (u32, u32),
+    /// How much the pictures are turned to be seen upright.
+    pub rotation: Rotation,
     /// How long a picture stays, on average.
     pub frame_time: MediaTime,
 }
@@ -103,6 +106,7 @@ impl Look {
         Self {
             color: color_space(&video.color, video.size.height),
             sample_aspect: video.sample_aspect,
+            rotation: video.rotation,
             frame_time: pace.map_or(USUAL_FRAME_TIME, |fps| MediaTime::from_secs_f64(1.0 / fps)),
         }
     }

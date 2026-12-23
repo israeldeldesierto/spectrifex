@@ -8,7 +8,7 @@ use windows::core::Interface;
 use super::decoder::is_hardware;
 use super::upload::{PooledTexture, Uploader};
 use crate::ffmpeg::{Frame, time::pts_to_media_time};
-use crate::gpu::Gpu;
+use crate::gpu::{FieldOrder, Gpu};
 
 /// How the times of a stream become media times.
 #[derive(Debug, Clone, Copy)]
@@ -44,12 +44,6 @@ pub struct DecodedFrame {
     pub interlaced: Option<FieldOrder>,
     texture: ID3D11Texture2D,
     picture: Picture,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FieldOrder {
-    TopFirst,
-    BottomFirst,
 }
 
 // SAFETY: the texture belongs to a free threaded device, and the frame and the

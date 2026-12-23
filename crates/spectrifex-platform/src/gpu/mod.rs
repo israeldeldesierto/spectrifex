@@ -5,4 +5,4 @@ mod device;
 mod painter;
 
 pub use device::Gpu;
-pub use painter::{Picture, Target, VideoPainter};
+pub use painter::{FieldOrder, Picture, Target, VideoPainter};

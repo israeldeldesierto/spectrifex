@@ -7,13 +7,14 @@ use std::mem::ManuallyDrop;
 use std::sync::Arc;
 
 use spectrifex_domain::color::ColorSpaceId;
-use spectrifex_domain::layout::Rect;
-use windows::Win32::Foundation::RECT;
+use spectrifex_domain::layout::{Rect, Rotation};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::core::Interface;
 
 use super::Gpu;
+
+mod state;
 
 /// A texture the processor writes to.
 pub struct Target {
@@ -40,12 +41,23 @@ pub struct Picture<'a> {
     /// The visible part: a decoder's texture is usually larger.
     pub size: (u32, u32),
     pub color: ColorSpaceId,
+    /// How much it has to be turned to be seen upright.
+    pub rotation: Rotation,
+    /// Which field comes first, if the two were taken at different times.
+    pub interlaced: Option<FieldOrder>,
 }
 
-/// The processor made for one pair of sizes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FieldOrder {
+    TopFirst,
+    BottomFirst,
+}
+
+/// The processor made for one pair of sizes and one way of the fields.
 struct Processor {
     video: (u32, u32),
     output: (u32, u32),
+    format: D3D11_VIDEO_FRAME_FORMAT,
     enumerator: ID3D11VideoProcessorEnumerator,
     processor: ID3D11VideoProcessor,
     /// One view per texture and slice.
@@ -87,32 +99,38 @@ impl VideoPainter {
         target: &Target,
         area: Rect,
     ) -> Result<(), String> {
-        let current = self
-            .processor
-            .as_ref()
-            .is_some_and(|p| p.video == picture.size && p.output == target.size);
+        let format = state::frame_format(picture.interlaced);
+        let current = self.processor.as_ref().is_some_and(|p| {
+            p.video == picture.size && p.output == target.size && p.format == format
+        });
         if !current {
-            self.processor = Some(Processor::new(&self.gpu, picture.size, target.size)?);
+            let made = Processor::new(&self.gpu, picture.size, target.size, format)?;
+            self.processor = Some(made);
         }
         let Some(processor) = self.processor.as_mut() else {
             return Err("vídeo: sin procesador".into());
         };
         let input = processor.input(&self.gpu, picture.texture, picture.slice)?;
         let output = processor.output(&self.gpu, &target.texture)?;
-        processor.set_state(&self.gpu, picture, area);
+        state::set(&self.gpu, &processor.processor, picture, area);
         processor.blit(&self.gpu, input, &output)
     }
 }
 
 impl Processor {
-    fn new(gpu: &Gpu, video: (u32, u32), output: (u32, u32)) -> Result<Self, String> {
+    fn new(
+        gpu: &Gpu,
+        video: (u32, u32),
+        output: (u32, u32),
+        format: D3D11_VIDEO_FRAME_FORMAT,
+    ) -> Result<Self, String> {
         // Only a hint for the driver: the pace comes from each frame's time.
         let rate = DXGI_RATIONAL {
             Numerator: 30,
             Denominator: 1,
         };
         let desc = D3D11_VIDEO_PROCESSOR_CONTENT_DESC {
-            InputFrameFormat: D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE,
+            InputFrameFormat: format,
             InputFrameRate: rate,
             InputWidth: video.0,
             InputHeight: video.1,
@@ -140,6 +158,7 @@ impl Processor {
         Ok(Self {
             video,
             output,
+            format,
             enumerator,
             processor,
             inputs: HashMap::new(),
@@ -213,33 +232,6 @@ impl Processor {
         Ok(view)
     }
 
-    fn set_state(&self, gpu: &Gpu, picture: &Picture<'_>, area: Rect) {
-        let context = &gpu.video_context;
-        let visible = RECT {
-            left: 0,
-            top: 0,
-            right: picture.size.0 as i32,
-            bottom: picture.size.1 as i32,
-        };
-        let destination = RECT {
-            left: area.x,
-            top: area.y,
-            right: area.x + area.width as i32,
-            bottom: area.y + area.height as i32,
-        };
-        // SAFETY: the state of our own processor, from values that live
-        // through each call.
-        unsafe {
-            context.VideoProcessorSetStreamColorSpace1(
-                &self.processor,
-                0,
-                dxgi_color_space(picture.color),
-            );
-            context.VideoProcessorSetStreamSourceRect(&self.processor, 0, true, Some(&visible));
-            context.VideoProcessorSetStreamDestRect(&self.processor, 0, true, Some(&destination));
-        }
-    }
-
     fn blit(
         &self,
         gpu: &Gpu,
@@ -259,20 +251,6 @@ impl Processor {
         // SAFETY: the reference put in the array is released here, once.
         unsafe { ManuallyDrop::drop(&mut streams[0].pInputSurface) };
         drawn.map_err(failed("pintar"))
-    }
-}
-
-/// What DXGI calls each colour space. It has no full range for HDR10.
-fn dxgi_color_space(color: ColorSpaceId) -> DXGI_COLOR_SPACE_TYPE {
-    use ColorSpaceId as Id;
-    match color {
-        Id::Bt601Limited => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P601,
-        Id::Bt601Full => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P601,
-        Id::Bt709Limited => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
-        Id::Bt709Full => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709,
-        Id::Bt2020Limited => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P2020,
-        Id::Bt2020Full => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P2020,
-        Id::Bt2020PqLimited | Id::Bt2020PqFull => DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020,
     }
 }
 

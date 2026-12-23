@@ -79,8 +79,8 @@ fn read_back(gpu: &Gpu, drawn: &ID3D11Texture2D, size: (u32, u32)) -> Vec<u8> {
     pixels
 }
 
-/// The first frame as `ffmpeg.exe` converts it, without turning or scaling it.
-fn reference(path: &Path, color: ColorSpaceId) -> Vec<u8> {
+/// The first frame as `ffmpeg.exe` converts it, turned upright and not scaled.
+fn reference(path: &Path, color: ColorSpaceId, interlaced: Option<FieldOrder>) -> Vec<u8> {
     let ffmpeg =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vendor/ffmpeg/bin/ffmpeg.exe");
     let (matrix, range) = match color {
@@ -89,9 +89,12 @@ fn reference(path: &Path, color: ColorSpaceId) -> Vec<u8> {
         other => panic!("no reference for {other:?}"),
     };
     // The converter of the plan, with its own defaults.
-    let filter = format!("scale=in_color_matrix={matrix}:in_range={range}:out_range=full");
+    // The processor puts the fields of an interlaced picture together again, so
+    // the reference has to do it too.
+    let whole = interlaced.map_or("", |_| "yadif=mode=send_frame,");
+    let filter = format!("{whole}scale=in_color_matrix={matrix}:in_range={range}:out_range=full");
     let output = Command::new(ffmpeg)
-        .args(["-v", "error", "-noautorotate", "-i"])
+        .args(["-v", "error", "-i"])
         .arg(path)
         .args(["-frames:v", "1", "-vf", &filter])
         .args(["-pix_fmt", "bgra", "-f", "rawvideo", "-"])
@@ -166,22 +169,29 @@ fn compare(ours: &[u8], theirs: &[u8], size: (u32, u32)) -> Likeness {
 fn likeness_to_ffmpeg(painter: &mut VideoPainter, gpu: &Arc<Gpu>, clip: &str) -> Likeness {
     let path = sample(clip);
     let (frame, info) = first_frame(&path, gpu).unwrap();
-    let color = info
+    let video = info
         .streams
         .iter()
         .find_map(|s| match &s.kind {
-            StreamKind::Video(v) => Some(color_space(&v.color, v.size.height)),
+            StreamKind::Video(video) => Some(video),
             _ => None,
         })
         .unwrap();
-    let size = frame.size;
+    let color = color_space(&video.color, video.size.height);
+    let (width, height) = frame.size;
+    let size = match video.rotation {
+        Rotation::Clockwise90 | Rotation::Clockwise270 => (height, width),
+        Rotation::None | Rotation::Half => (width, height),
+    };
     let drawn = texture(gpu, size, false);
     let (surface, slice) = frame.surface();
     let picture = Picture {
         texture: surface,
         slice,
-        size,
+        size: frame.size,
         color,
+        rotation: video.rotation,
+        interlaced: frame.interlaced,
     };
     let whole = Rect {
         x: 0,
@@ -194,7 +204,7 @@ fn likeness_to_ffmpeg(painter: &mut VideoPainter, gpu: &Arc<Gpu>, clip: &str) ->
         .paint(&picture, &Target::new(drawn.clone(), size), whole)
         .unwrap();
     let ours = read_back(gpu, &drawn, size);
-    let likeness = compare(&ours, &reference(&path, color), size);
+    let likeness = compare(&ours, &reference(&path, color, frame.interlaced), size);
     eprintln!(
         "{clip}: {color:?}, flat {:.1} % of the picture with {:.3} % within ±{TOLERANCE}, mean difference {:.3}",
         likeness.flat * 100.0,

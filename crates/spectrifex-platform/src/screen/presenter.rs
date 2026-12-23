@@ -8,7 +8,7 @@ use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use fx_ui::draw::DrawList;
-use spectrifex_domain::layout::{PixelSize, Rect, Rotation, fit};
+use spectrifex_domain::layout::{PixelSize, Rect, fit};
 use spectrifex_domain::log_error;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::SessionEvent;
@@ -277,14 +277,16 @@ impl Presenter {
                     width: frame.size.0,
                     height: frame.size.1,
                 };
-                // Turning the picture is task 7.2.
-                let area = fit(visible, source.look.sample_aspect, Rotation::None, room);
+                let look = &source.look;
+                let area = fit(visible, look.sample_aspect, look.rotation, room);
                 let (texture, slice) = frame.surface();
                 let picture = Picture {
                     texture,
                     slice,
                     size: frame.size,
-                    color: source.look.color,
+                    color: look.color,
+                    rotation: look.rotation,
+                    interlaced: frame.interlaced,
                 };
                 let target = self.swapchain.back_buffer()?;
                 self.painter.paint(&picture, target, area)?;
