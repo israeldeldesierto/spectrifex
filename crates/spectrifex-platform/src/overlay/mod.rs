@@ -15,18 +15,19 @@ use std::sync::Arc;
 
 use spectrifex_domain::draw::DrawList;
 use spectrifex_domain::layout::Rect;
-use windows::core::Interface;
 use windows::Win32::Graphics::Direct3D11::{
-    ID3D11RenderTargetView, ID3D11ShaderResourceView, ID3D11Texture2D, D3D11_BIND_RENDER_TARGET,
-    D3D11_BIND_SHADER_RESOURCE, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_VIEWPORT,
+    D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_TEXTURE2D_DESC,
+    D3D11_USAGE_DEFAULT, D3D11_VIEWPORT, ID3D11RenderTargetView, ID3D11ShaderResourceView,
+    ID3D11Texture2D,
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
+use windows::core::Interface;
 
 use crate::gpu::{Gpu, Target};
-use batch::{Batch, Glyphs, Instance, COMPOSITE};
+use batch::{Batch, COMPOSITE, Glyphs, Instance};
 use buffer::InstanceBuffer;
 use letters::Letters;
-use pipeline::{created, failed, Pipeline, ATLAS_SIDE};
+use pipeline::{ATLAS_SIDE, Pipeline, created, failed};
 
 /// The overlay's own texture, the same size as the window.
 struct Canvas {
@@ -218,10 +219,10 @@ impl Overlay {
     fn back_view(&mut self, back: &Target) -> Result<ID3D11RenderTargetView, String> {
         let texture = back.texture();
         let id = texture.as_raw() as usize;
-        if let Some((same, view)) = &self.back {
-            if *same == id {
-                return Ok(view.clone());
-            }
+        if let Some((same, view)) = &self.back
+            && *same == id
+        {
+            return Ok(view.clone());
         }
         let mut view = None;
         // SAFETY: the texture is a render target of this device and the output

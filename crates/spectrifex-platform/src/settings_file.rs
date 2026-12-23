@@ -52,8 +52,8 @@ impl SettingsStore for FileSettingsStore {
 /// Puts `from` where `to` is, in one step.
 #[cfg(windows)]
 fn replace(from: &Path, to: &Path) -> Result<(), String> {
+    use windows::Win32::Storage::FileSystem::{MOVEFILE_REPLACE_EXISTING, MoveFileExW};
     use windows::core::HSTRING;
-    use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING};
 
     let (from, to) = (HSTRING::from(from), HSTRING::from(to));
     // SAFETY: both are null terminated strings that live through the call.

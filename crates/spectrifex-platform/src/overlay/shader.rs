@@ -1,8 +1,8 @@
 //! The shaders, compiled when the overlay is made.
 
-use windows::core::{s, PCSTR};
-use windows::Win32::Graphics::Direct3D::Fxc::{D3DCompile, D3DCOMPILE_OPTIMIZATION_LEVEL3};
+use windows::Win32::Graphics::Direct3D::Fxc::{D3DCOMPILE_OPTIMIZATION_LEVEL3, D3DCompile};
 use windows::Win32::Graphics::Direct3D::ID3DBlob;
+use windows::core::{PCSTR, s};
 
 const SOURCE: &str = include_str!("shaders.hlsl");
 

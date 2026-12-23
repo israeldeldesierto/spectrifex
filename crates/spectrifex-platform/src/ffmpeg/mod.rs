@@ -14,7 +14,7 @@ mod handles;
 mod logging;
 
 #[cfg(windows)]
-pub use error::{check, error_text, text, END_OF_FILE, TRY_AGAIN};
+pub use error::{END_OF_FILE, TRY_AGAIN, check, error_text, text};
 #[cfg(windows)]
 pub use handles::{BufferRef, CodecCtx, FilterGraph, FormatCtx, Frame, Packet, Parameters, SwrCtx};
 #[cfg(windows)]

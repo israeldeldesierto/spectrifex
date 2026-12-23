@@ -4,8 +4,8 @@
 mod presenter;
 mod swapchain;
 
-use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
+use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
 use spectrifex_domain::draw::DrawList;
@@ -109,10 +109,10 @@ impl Surface for D3dSurface {
 impl Drop for D3dSurface {
     fn drop(&mut self) {
         self.link.send(Order::Stop);
-        if let Some(thread) = self.thread.take() {
-            if thread.join().is_err() {
-                log_warn!("the present thread ended badly");
-            }
+        if let Some(thread) = self.thread.take()
+            && thread.join().is_err()
+        {
+            log_warn!("the present thread ended badly");
         }
     }
 }

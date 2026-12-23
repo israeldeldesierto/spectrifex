@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use spectrifex_domain::action::Action;
 use spectrifex_ui::input;
-use spectrifex_ui::titlebar::{hit, Button, Edge, Hit};
+use spectrifex_ui::titlebar::{Button, Edge, Hit, hit};
 use winit::dpi::PhysicalPosition;
 use winit::event::{MouseButton, MouseScrollDelta};
 use winit::window::{CursorIcon, ResizeDirection};

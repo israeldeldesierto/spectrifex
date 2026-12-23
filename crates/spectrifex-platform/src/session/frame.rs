@@ -2,12 +2,12 @@
 
 use spectrifex_domain::media::MediaTime;
 use spectrifex_ffmpeg_sys as ff;
-use windows::core::Interface;
 use windows::Win32::Graphics::Direct3D11::ID3D11Texture2D;
+use windows::core::Interface;
 
 use super::decoder::is_hardware;
 use super::upload::{PooledTexture, Uploader};
-use crate::ffmpeg::{time::pts_to_media_time, Frame};
+use crate::ffmpeg::{Frame, time::pts_to_media_time};
 use crate::gpu::Gpu;
 
 /// How the times of a stream become media times.

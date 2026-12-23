@@ -5,7 +5,7 @@ use spectrifex_domain::action::{Action, SeekTarget};
 use spectrifex_domain::model::{Model, View};
 
 use crate::card::fraction_at;
-use crate::layout::{contains, Layout};
+use crate::layout::{Layout, contains};
 
 /// How far each of the seek buttons goes, in milliseconds.
 pub const SKIP_MS: i64 = 5_000;

@@ -1,8 +1,8 @@
 //! The audio thread: decodes ahead, feeds the sound card when it asks and sets
 //! the master clock with what the card has played.
 
-use std::sync::mpsc::Receiver;
 use std::sync::Arc;
+use std::sync::mpsc::Receiver;
 
 use spectrifex_domain::log_warn;
 use spectrifex_domain::media::MediaTime;
@@ -18,7 +18,7 @@ use super::queue::{Message, PacketQueues, Track};
 use super::samples::SampleQueue;
 use crate::audio::{AudioDevice, ComThread, ProAudioThread};
 use crate::ffmpeg::{Frame, Packet};
-use crate::win::{wait_any, Event};
+use crate::win::{Event, wait_any};
 
 /// What the session asks of the audio thread.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -300,9 +300,10 @@ fn the_close_button_turns_red_under_the_pointer_and_a_maximized_window_offers_re
     let layout = layout(1280);
     let pointer = Pointer::at(1270, 20);
     let list = draw(&playing(), &layout, &pointer, true);
-    assert!(list
-        .iter()
-        .any(|d| matches!(d, Draw::RoundedRect { color, .. } if *color == theme::CLOSE_HOVER)));
+    assert!(
+        list.iter()
+            .any(|d| matches!(d, Draw::RoundedRect { color, .. } if *color == theme::CLOSE_HOVER))
+    );
     assert!(icons_of(&list).contains(&icons::RESTORE));
     assert!(!icons_of(&list).contains(&icons::MAXIMIZE));
 }

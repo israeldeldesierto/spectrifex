@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use spectrifex_domain::color::{color_space, ColorSpaceId};
+use spectrifex_domain::color::{ColorSpaceId, color_space};
 use spectrifex_domain::media::StreamKind;
 
 use super::*;

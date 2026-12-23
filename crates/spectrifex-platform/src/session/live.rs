@@ -1,12 +1,12 @@
 //! A file being played: its threads, and the orders passed to them. Dropping it
 //! stops them all, joins them and only then lets FFmpeg's objects go.
 
-use std::sync::atomic::{AtomicI64, AtomicU32, AtomicUsize, Ordering};
-use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, AtomicU32, AtomicUsize, Ordering};
+use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
-use spectrifex_domain::color::{color_space, ColorSpaceId};
+use spectrifex_domain::color::{ColorSpaceId, color_space};
 use spectrifex_domain::log_warn;
 use spectrifex_domain::media::{MediaInfo, MediaTime, PlaybackStats, QueueLimits, StreamKind};
 use spectrifex_domain::ports::{MediaSession, SessionEvent};
@@ -14,12 +14,12 @@ use spectrifex_domain::speed::Speed;
 
 use super::audio::{self, AudioOrder, AudioSetup};
 use super::audio_decoder::AudioDecoder;
-use super::control::{lock, Control, Waker};
+use super::control::{Control, Waker, lock};
 use super::decoder::VideoDecoder;
 use super::demux::{Demuxer, Played};
 use super::open::Opened;
 use super::queue::{Bell, BoundedQueue, PacketQueues};
-use super::video::{FrameItem, VideoThread, FRAMES_AHEAD};
+use super::video::{FRAMES_AHEAD, FrameItem, VideoThread};
 use crate::ffmpeg::Packet;
 use crate::gpu::Gpu;
 use crate::win::Event;

@@ -8,9 +8,9 @@ use spectrifex_domain::texts;
 
 use crate::icons;
 use crate::input::card_shown;
-use crate::layout::{scaled, Layout};
+use crate::layout::{Layout, scaled};
 use crate::pointer::Pointer;
-use crate::titlebar::{button_area, hit, Button, Hit};
+use crate::titlebar::{Button, Hit, button_area, hit};
 use crate::{card, theme};
 
 const NAME: &str = "SPECTRIFEX";

@@ -45,11 +45,11 @@ mod probe {
     use std::time::{Duration, Instant};
 
     use spectrifex_ffmpeg_sys as ff;
-    use windows::core::Interface;
     use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Direct3D11::{
         ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D,
     };
+    use windows::core::Interface;
     use winit::application::ApplicationHandler;
     use winit::dpi::LogicalSize;
     use winit::event::WindowEvent;
@@ -58,8 +58,8 @@ mod probe {
     use winit::window::{Window, WindowId};
 
     use crate::capabilities;
-    use crate::common::{check, Input};
-    use crate::decode::{create_device, Decoder};
+    use crate::common::{Input, check};
+    use crate::decode::{Decoder, create_device};
     use crate::present::{Processor, Screen, Size};
 
     /// A reference of our own to a decoded frame: the one on screen stays alive until
@@ -255,10 +255,10 @@ mod probe {
                         width: inner.width,
                         height: inner.height,
                     };
-                    if let Some(view) = self.view.as_mut() {
-                        if let Err(error) = view.screen.resize(size) {
-                            self.stop(events, Err(error));
-                        }
+                    if let Some(view) = self.view.as_mut()
+                        && let Err(error) = view.screen.resize(size)
+                    {
+                        self.stop(events, Err(error));
                     }
                 }
                 _ => {}

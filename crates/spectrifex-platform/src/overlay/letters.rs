@@ -6,16 +6,16 @@
 use std::mem::ManuallyDrop;
 
 use spectrifex_domain::draw::Font;
-use windows::core::{Interface, BOOL, PCWSTR};
 use windows::Win32::Graphics::DirectWrite::{
-    DWRITE_TEXTURE_ALIASED_1x1, DWriteCreateFactory, IDWriteFactory2, IDWriteFactory5,
-    IDWriteFontCollection, IDWriteFontFace, IDWriteFontFamily, IDWriteInMemoryFontFileLoader,
     DWRITE_FACTORY_TYPE_SHARED, DWRITE_FONT_FACE_TYPE_TRUETYPE, DWRITE_FONT_METRICS,
     DWRITE_FONT_SIMULATIONS_NONE, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL,
     DWRITE_FONT_WEIGHT, DWRITE_FONT_WEIGHT_BOLD, DWRITE_FONT_WEIGHT_REGULAR, DWRITE_GLYPH_METRICS,
     DWRITE_GLYPH_RUN, DWRITE_GRID_FIT_MODE_DEFAULT, DWRITE_MEASURING_MODE_NATURAL,
     DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC, DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+    DWRITE_TEXTURE_ALIASED_1x1, DWriteCreateFactory, IDWriteFactory2, IDWriteFactory5,
+    IDWriteFontCollection, IDWriteFontFace, IDWriteFontFamily, IDWriteInMemoryFontFileLoader,
 };
+use windows::core::{BOOL, Interface, PCWSTR};
 
 /// The font of the interface's words: the one of Windows 11, or else the one
 /// of Windows 10.

@@ -2,7 +2,7 @@
 
 use std::io::Write;
 
-use spectrifex_domain::log::{set_sink, Level, LogSink};
+use spectrifex_domain::log::{Level, LogSink, set_sink};
 
 pub(crate) struct Stderr;
 

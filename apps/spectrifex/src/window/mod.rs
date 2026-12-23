@@ -16,7 +16,7 @@ use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Clock;
 use spectrifex_domain::{log_error, texts};
-use spectrifex_platform::{create_screen, FileSettingsStore, SystemClock};
+use spectrifex_platform::{FileSettingsStore, SystemClock, create_screen};
 use spectrifex_ui::pointer::Pointer;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalSize};

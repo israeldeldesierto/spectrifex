@@ -6,7 +6,7 @@ use spectrifex_domain::model::View;
 use spectrifex_domain::ports::SessionEvent;
 
 use super::*;
-use crate::rig::{secs, Rig};
+use crate::rig::{Rig, secs};
 use crate::testing::{HostCall, Order};
 
 #[test]

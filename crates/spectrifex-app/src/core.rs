@@ -5,7 +5,7 @@
 use spectrifex_domain::action::Action;
 use spectrifex_domain::draw::DrawList;
 use spectrifex_domain::events::AppEvent;
-use spectrifex_domain::keys::{action_for, Key, Mods};
+use spectrifex_domain::keys::{Key, Mods, action_for};
 use spectrifex_domain::layout::{PixelSize, Rect};
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::model::Model;
@@ -14,7 +14,7 @@ use spectrifex_domain::ports::{Clock, Host, MediaOpener, SettingsStore, Surface}
 use spectrifex_domain::timecode::next_text_change;
 
 use crate::playback_service::PlaybackService;
-use crate::view::{player_view, Chrome};
+use crate::view::{Chrome, player_view};
 
 /// How long the card and the cursor stay after the last sign of the user.
 const CONTROLS_TIMEOUT: MediaTime = MediaTime::from_micros(2_000_000);

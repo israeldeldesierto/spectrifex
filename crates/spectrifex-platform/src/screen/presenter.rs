@@ -2,23 +2,23 @@
 //! paints them and presents. It sleeps until a frame arrives, its moment comes
 //! or an order does, and it touches the screen only with something new on it.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::Receiver;
-use std::sync::Arc;
 use std::time::Duration;
 
 use spectrifex_domain::draw::DrawList;
-use spectrifex_domain::layout::{fit, PixelSize, Rect, Rotation};
+use spectrifex_domain::layout::{PixelSize, Rect, Rotation, fit};
 use spectrifex_domain::log_error;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::SessionEvent;
-use spectrifex_domain::presentation::{next_step, Head, Moment, NextStep};
+use spectrifex_domain::presentation::{Head, Moment, NextStep, next_step};
 
 use super::swapchain::Swapchain;
 use crate::gpu::{Gpu, Picture, VideoPainter};
 use crate::overlay::Overlay;
-use crate::session::{lock, DecodedFrame, FrameItem, Shared};
-use crate::win::{wait_any, Event, Timer};
+use crate::session::{DecodedFrame, FrameItem, Shared, lock};
+use crate::win::{Event, Timer, wait_any};
 
 /// What the thread is told.
 pub enum Order {

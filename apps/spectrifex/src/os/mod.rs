@@ -3,4 +3,4 @@
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub use self::windows::{search_dlls_safely, WindowHost};
+pub use self::windows::{WindowHost, search_dlls_safely};

@@ -5,18 +5,18 @@ use std::ffi::c_void;
 use std::ptr;
 
 use spectrifex_ffmpeg_sys as ff;
-use windows::core::Interface;
 use windows::Win32::Foundation::HMODULE;
 use windows::Win32::Graphics::Direct3D::{
     D3D_DRIVER_TYPE_HARDWARE, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1,
 };
 use windows::Win32::Graphics::Direct3D10::ID3D10Multithread;
 use windows::Win32::Graphics::Direct3D11::{
-    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-    D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION,
+    D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION,
+    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext,
 };
+use windows::core::Interface;
 
-use crate::common::{check, text, Input};
+use crate::common::{Input, check, text};
 
 /// FFmpeg's `AVERROR_EOF` and `AVERROR(EAGAIN)`: macros, so bindgen leaves them out.
 const END_OF_FILE: i32 = -i32::from_le_bytes(*b"EOF ");

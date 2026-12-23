@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use spectrifex_domain::log::{set_sink, Level, LogSink};
+use spectrifex_domain::log::{Level, LogSink, set_sink};
 
 use crate::log_console::Stderr;
 

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use windows::Win32::System::Com::CoTaskMemFree;
-use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
 
 /// `%LOCALAPPDATA%\Fexarium\Spectrifex`, the `data_dirs` of `fexarium.json`.
 /// It may not exist yet.

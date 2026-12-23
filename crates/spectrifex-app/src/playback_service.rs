@@ -7,11 +7,11 @@ use spectrifex_domain::action::SeekTarget;
 use spectrifex_domain::events::AppEvent;
 use spectrifex_domain::log_warn;
 use spectrifex_domain::media::{MediaInfo, MediaTime};
-use spectrifex_domain::playback::{next, rewind_target, Playback, PlaybackEvent};
+use spectrifex_domain::playback::{Playback, PlaybackEvent, next, rewind_target};
 use spectrifex_domain::ports::{MediaOpener, MediaSession, SessionEvent, SettingsStore};
 use spectrifex_domain::settings::Settings;
 use spectrifex_domain::speed::Speed;
-use spectrifex_domain::volume::{gain, MAX_PERCENT};
+use spectrifex_domain::volume::{MAX_PERCENT, gain};
 
 /// How long after the last change the settings are written: not on every step
 /// of the mouse wheel.

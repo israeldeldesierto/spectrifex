@@ -10,7 +10,7 @@ use spectrifex_ffmpeg_sys as ff;
 use windows::core::Interface;
 
 use crate::ffmpeg::{
-    check, text, BufferRef, CodecCtx, Frame, Packet, Parameters, END_OF_FILE, TRY_AGAIN,
+    BufferRef, CodecCtx, END_OF_FILE, Frame, Packet, Parameters, TRY_AGAIN, check, text,
 };
 use crate::gpu::Gpu;
 

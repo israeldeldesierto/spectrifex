@@ -3,12 +3,12 @@
 
 use std::time::Duration;
 
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::Threading::{
-    CancelWaitableTimer, CreateWaitableTimerExW, SetWaitableTimerEx,
-    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS,
+    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CancelWaitableTimer, CreateWaitableTimerExW,
+    SetWaitableTimerEx, TIMER_ALL_ACCESS,
 };
+use windows::core::PCWSTR;
 
 pub struct Timer(HANDLE);
 

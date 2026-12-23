@@ -15,7 +15,7 @@ use super::demux::Played;
 use super::frame::Timeline;
 use super::live::{FfmpegSession, Screen};
 use super::read_info::{media_info, start_time};
-use crate::ffmpeg::{init_logging, FormatCtx, Parameters};
+use crate::ffmpeg::{FormatCtx, Parameters, init_logging};
 use crate::gpu::Gpu;
 
 /// How much of the file is read to find out what it has.

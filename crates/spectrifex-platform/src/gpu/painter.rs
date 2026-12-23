@@ -8,10 +8,10 @@ use std::sync::Arc;
 
 use spectrifex_domain::color::ColorSpaceId;
 use spectrifex_domain::layout::Rect;
-use windows::core::Interface;
 use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
+use windows::core::Interface;
 
 use super::Gpu;
 

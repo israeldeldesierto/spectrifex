@@ -9,7 +9,7 @@ use spectrifex_ffmpeg_sys as ff;
 use super::decoder::Received;
 use crate::audio::MixFormat;
 use crate::ffmpeg::{
-    check, text, CodecCtx, Frame, Packet, Parameters, SwrCtx, END_OF_FILE, TRY_AGAIN,
+    CodecCtx, END_OF_FILE, Frame, Packet, Parameters, SwrCtx, TRY_AGAIN, check, text,
 };
 
 pub struct AudioDecoder {

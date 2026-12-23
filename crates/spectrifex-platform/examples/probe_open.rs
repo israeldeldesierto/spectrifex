@@ -25,7 +25,7 @@ fn main() {}
 mod probe {
     use spectrifex_ffmpeg_sys as ff;
 
-    use crate::common::{text, Input};
+    use crate::common::{Input, text};
 
     pub fn run(path: &str) -> Result<(), String> {
         let input = Input::open(path)?;

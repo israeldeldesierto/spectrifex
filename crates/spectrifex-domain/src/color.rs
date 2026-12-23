@@ -23,7 +23,7 @@ pub enum ColorSpaceId {
 type Row = (ColorMatrix, Transfer, bool, ColorSpaceId);
 
 const SPACES: [Row; 8] = {
-    use ColorMatrix::{Bt2020, Bt601, Bt709};
+    use ColorMatrix::{Bt601, Bt709, Bt2020};
     use ColorSpaceId as Id;
     use Transfer::{Pq, Sdr};
     [

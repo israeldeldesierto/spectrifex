@@ -40,7 +40,7 @@ mod upload;
 mod video;
 
 #[cfg(windows)]
-pub use control::{lock, Waker};
+pub use control::{Waker, lock};
 #[cfg(all(test, windows))]
 pub use first_frame::first_frame;
 #[cfg(windows)]

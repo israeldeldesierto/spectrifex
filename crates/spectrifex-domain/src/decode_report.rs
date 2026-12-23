@@ -42,11 +42,7 @@ impl DecodeReport {
 
 fn per_second(amount: f64, time: MediaTime) -> f64 {
     let seconds = time.as_secs_f64();
-    if seconds > 0.0 {
-        amount / seconds
-    } else {
-        0.0
-    }
+    if seconds > 0.0 { amount / seconds } else { 0.0 }
 }
 
 #[cfg(test)]

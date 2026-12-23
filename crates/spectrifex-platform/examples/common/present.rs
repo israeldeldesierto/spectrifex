@@ -4,7 +4,6 @@
 use std::collections::HashMap;
 use std::mem::ManuallyDrop;
 
-use windows::core::Interface;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, RECT};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::{
@@ -14,6 +13,7 @@ use windows::Win32::Graphics::Dxgi::Common::{
 };
 use windows::Win32::Graphics::Dxgi::*;
 use windows::Win32::System::Threading::WaitForSingleObject;
+use windows::core::Interface;
 
 use crate::capabilities::adapter_of;
 

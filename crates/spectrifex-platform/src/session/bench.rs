@@ -12,7 +12,7 @@ use spectrifex_ffmpeg_sys as ff;
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
 
-use super::decoder::{is_hardware, Received, VideoDecoder};
+use super::decoder::{Received, VideoDecoder, is_hardware};
 use super::open::{FfmpegOpener, Opened};
 use super::upload::Uploader;
 use crate::ffmpeg::{FormatCtx, Frame, Packet};

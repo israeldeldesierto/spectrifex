@@ -1,6 +1,6 @@
 //! FFmpeg's results and strings.
 
-use std::ffi::{c_char, c_int, CStr};
+use std::ffi::{CStr, c_char, c_int};
 
 use spectrifex_ffmpeg_sys as ff;
 

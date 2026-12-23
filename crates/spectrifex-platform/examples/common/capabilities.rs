@@ -2,19 +2,19 @@
 //! video processor takes, the overlay planes of each monitor and whether the
 //! composition swapchain is there.
 
-use windows::core::Interface;
 use windows::Win32::Graphics::CompositionSwapchain::{
     CreatePresentationFactory, IPresentationFactory,
 };
 use windows::Win32::Graphics::Direct3D11::{
-    ID3D11Device, ID3D11VideoProcessorEnumerator, D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT,
+    D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT, ID3D11Device, ID3D11VideoProcessorEnumerator,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
-    DXGI_COLOR_SPACE_TYPE, DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020,
-    DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P2020, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
+    DXGI_COLOR_SPACE_TYPE, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
+    DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P2020, DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020,
     DXGI_FORMAT, DXGI_FORMAT_NV12, DXGI_FORMAT_P010,
 };
 use windows::Win32::Graphics::Dxgi::{IDXGIAdapter, IDXGIDevice, IDXGIOutput3, IDXGIOutput4};
+use windows::core::Interface;
 
 const FORMATS: [(&str, DXGI_FORMAT); 2] = [("NV12", DXGI_FORMAT_NV12), ("P010", DXGI_FORMAT_P010)];
 
@@ -114,9 +114,5 @@ fn composition(device: &ID3D11Device) -> String {
 }
 
 fn yes_no(value: bool) -> &'static str {
-    if value {
-        "yes"
-    } else {
-        "no"
-    }
+    if value { "yes" } else { "no" }
 }

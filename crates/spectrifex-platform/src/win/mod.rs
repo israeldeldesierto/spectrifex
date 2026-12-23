@@ -3,5 +3,5 @@
 mod event;
 mod timer;
 
-pub use event::{wait_any, Event};
+pub use event::{Event, wait_any};
 pub use timer::Timer;

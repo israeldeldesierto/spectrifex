@@ -5,14 +5,14 @@ use std::sync::Arc;
 
 use spectrifex_domain::ports::Host;
 use spectrifex_domain::{log_error, media_files, texts};
-use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
-use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_INPROC_SERVER};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
 use windows::Win32::System::LibraryLoader::{
-    SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
+    LOAD_LIBRARY_SEARCH_DEFAULT_DIRS, SetDefaultDllDirectories,
 };
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellItem, SIGDN_FILESYSPATH};
+use windows::core::{HSTRING, PCWSTR};
 use winit::window::{Fullscreen, Window};
 
 /// From now on, a DLL loaded by name is looked for in the program's folder and in

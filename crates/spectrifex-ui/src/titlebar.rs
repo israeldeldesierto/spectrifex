@@ -3,7 +3,7 @@
 
 use spectrifex_domain::layout::Rect;
 
-use crate::layout::{contains, scaled, Layout, EDGE, TITLE_BUTTON};
+use crate::layout::{EDGE, Layout, TITLE_BUTTON, contains, scaled};
 
 /// A side or a corner of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,10 +58,11 @@ const BUTTONS: [Button; 3] = [Button::Close, Button::Maximize, Button::Minimize]
 /// What is at `point` (physical pixels). A maximized or full screen window has
 /// no edges to resize from, and full screen has no bar.
 pub fn hit(layout: &Layout, point: (i32, i32), maximized: bool, full_screen: bool) -> Hit {
-    if !maximized && !full_screen {
-        if let Some(edge) = edge_at(layout, point) {
-            return Hit::Edge(edge);
-        }
+    if !maximized
+        && !full_screen
+        && let Some(edge) = edge_at(layout, point)
+    {
+        return Hit::Edge(edge);
     }
     if !contains(layout.title, point) {
         return Hit::Client;

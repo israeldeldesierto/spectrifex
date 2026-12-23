@@ -6,7 +6,7 @@ use spectrifex_domain::log_warn;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::SessionEvent;
 
-use super::control::{lock, Control};
+use super::control::{Control, lock};
 use super::decoder::{Received, VideoDecoder};
 use super::frame::{DecodedFrame, Timeline};
 use super::queue::{BoundedQueue, Message, PacketQueues, Track};

@@ -1,8 +1,8 @@
 //! FFmpeg's own warnings, sent to the log of the program.
 
 use std::ffi::{c_char, c_int, c_void};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Once;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use spectrifex_domain::log_warn;

@@ -58,10 +58,11 @@ fn dependencies_of(krate: &str) -> Vec<String> {
                 || table.ends_with(".dependencies");
         } else if in_dependencies && !line.starts_with('#') {
             let is_entry = line.contains('=') && !line.starts_with('"') && !line.starts_with(' ');
-            if let (true, Some(name)) = (is_entry, line.split(['=', '.', ' ']).next()) {
-                if !name.is_empty() && !name.starts_with("Win32_") {
-                    names.push(name.to_string());
-                }
+            if let (true, Some(name)) = (is_entry, line.split(['=', '.', ' ']).next())
+                && !name.is_empty()
+                && !name.starts_with("Win32_")
+            {
+                names.push(name.to_string());
             }
         }
     }

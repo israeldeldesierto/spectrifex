@@ -1,6 +1,6 @@
 //! What the probes share: FFmpeg errors and texts, and an open file.
 
-use std::ffi::{c_char, c_int, CStr, CString};
+use std::ffi::{CStr, CString, c_char, c_int};
 use std::ptr;
 
 use spectrifex_ffmpeg_sys as ff;

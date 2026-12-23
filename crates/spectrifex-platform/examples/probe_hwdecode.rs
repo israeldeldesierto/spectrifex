@@ -38,13 +38,13 @@ mod probe {
     use std::time::{Duration, Instant};
 
     use spectrifex_ffmpeg_sys as ff;
-    use windows::core::Interface;
     use windows::Win32::Foundation::FILETIME;
-    use windows::Win32::Graphics::Direct3D11::{ID3D11Texture2D, D3D11_TEXTURE2D_DESC};
+    use windows::Win32::Graphics::Direct3D11::{D3D11_TEXTURE2D_DESC, ID3D11Texture2D};
     use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_NV12, DXGI_FORMAT_P010};
     use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+    use windows::core::Interface;
 
-    use crate::decode::{create_device, Decoder};
+    use crate::decode::{Decoder, create_device};
 
     pub fn run(path: &str, wanted: u32) -> Result<(), String> {
         let (device, _context) = create_device()?;

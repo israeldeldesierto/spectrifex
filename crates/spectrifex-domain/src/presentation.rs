@@ -2,7 +2,7 @@
 //! queue of decoded frames.
 
 use crate::media::MediaTime;
-use crate::sync::{decide_frame, FrameDecision};
+use crate::sync::{FrameDecision, decide_frame};
 
 /// What is first in the queue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -70,7 +70,9 @@ mod tests {
         let labels: Vec<String> = Speed::all().map(Speed::label).collect();
         assert_eq!(
             labels,
-            ["0.25x", "0.5x", "0.75x", "1.0x", "1.25x", "1.5x", "1.75x", "2.0x"]
+            [
+                "0.25x", "0.5x", "0.75x", "1.0x", "1.25x", "1.5x", "1.75x", "2.0x"
+            ]
         );
     }
 }

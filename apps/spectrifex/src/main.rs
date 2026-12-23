@@ -9,7 +9,7 @@ mod window;
 #[cfg(windows)]
 fn main() {
     use spectrifex_app::Command;
-    use spectrifex_platform::{install_stderr_log, FfmpegOpener};
+    use spectrifex_platform::{FfmpegOpener, install_stderr_log};
 
     install_stderr_log();
     // Before anything that could load a DLL.

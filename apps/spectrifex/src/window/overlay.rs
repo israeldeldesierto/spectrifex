@@ -6,7 +6,7 @@ use spectrifex_domain::layout::Rect;
 use spectrifex_ui::frame;
 use spectrifex_ui::layout::Layout;
 
-use super::{pixels, Player};
+use super::{Player, pixels};
 
 /// What was last handed to the screen.
 #[derive(Default)]

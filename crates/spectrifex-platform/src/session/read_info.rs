@@ -6,8 +6,8 @@ use std::ptr;
 use spectrifex_domain::media::{MediaInfo, MediaTime};
 use spectrifex_ffmpeg_sys as ff;
 
-use super::info::{stream_info, RawKind, RawStream};
-use crate::ffmpeg::{text, time::NO_PTS, FormatCtx};
+use super::info::{RawKind, RawStream, stream_info};
+use crate::ffmpeg::{FormatCtx, text, time::NO_PTS};
 
 pub fn media_info(input: &FormatCtx) -> MediaInfo {
     // SAFETY: an open context.

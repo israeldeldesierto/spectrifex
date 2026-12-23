@@ -4,7 +4,7 @@ members = ["crates/spectrifex-domain", "crates/spectrifex-ffmpeg-sys", "crates/s
 
 [workspace.package]
 version = "0.0.1"
-edition = "2021"
+edition = "2024"
 license = "MIT"
 
 # Every crate follows these (`[lints] workspace = true`). A function over 50 lines (see

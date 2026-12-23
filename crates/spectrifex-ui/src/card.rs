@@ -5,7 +5,7 @@ use spectrifex_domain::layout::Rect;
 use spectrifex_domain::model::Model;
 
 use crate::icons;
-use crate::layout::{contains, scaled, Layout};
+use crate::layout::{Layout, contains, scaled};
 use crate::pointer::Pointer;
 use crate::theme;
 

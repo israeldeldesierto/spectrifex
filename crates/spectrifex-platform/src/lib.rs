@@ -32,7 +32,7 @@ pub use data_folder::data_folder;
 pub use log_console::install_stderr_log;
 pub use log_file::install_file_log;
 #[cfg(windows)]
-pub use screen::{create as create_screen, D3dSurface};
+pub use screen::{D3dSurface, create as create_screen};
 #[cfg(windows)]
 pub use session::FfmpegOpener;
 pub use settings_file::FileSettingsStore;

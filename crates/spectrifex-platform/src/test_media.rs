@@ -4,12 +4,12 @@
 
 use std::path::PathBuf;
 
-use windows::core::Interface;
 use windows::Win32::Graphics::Dxgi::{
-    IDXGIAdapter3, IDXGIDevice, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO,
+    DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO, IDXGIAdapter3, IDXGIDevice,
 };
 use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessHandleCount};
+use windows::core::Interface;
 
 use crate::gpu::Gpu;
 

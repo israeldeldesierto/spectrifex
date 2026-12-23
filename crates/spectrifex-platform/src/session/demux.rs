@@ -8,7 +8,7 @@ use spectrifex_ffmpeg_sys as ff;
 use super::control::{Control, SeekRequest};
 use super::queue::{Message, PacketQueues, Track};
 use super::read_info::start_time;
-use crate::ffmpeg::{error_text, FormatCtx, Packet, END_OF_FILE};
+use crate::ffmpeg::{END_OF_FILE, FormatCtx, Packet, error_text};
 
 /// The streams of the file that are played, by their number in it.
 #[derive(Debug, Clone, Copy, Default)]

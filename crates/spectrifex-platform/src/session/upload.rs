@@ -7,13 +7,14 @@ use std::sync::{Arc, Mutex};
 
 use spectrifex_ffmpeg_sys as ff;
 use windows::Win32::Graphics::Direct3D11::{
-    ID3D11Texture2D, D3D11_BIND_SHADER_RESOURCE, D3D11_CPU_ACCESS_WRITE, D3D11_MAPPED_SUBRESOURCE,
-    D3D11_MAP_WRITE_DISCARD, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_USAGE_DYNAMIC,
+    D3D11_BIND_SHADER_RESOURCE, D3D11_CPU_ACCESS_WRITE, D3D11_MAP_WRITE_DISCARD,
+    D3D11_MAPPED_SUBRESOURCE, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_USAGE_DYNAMIC,
+    ID3D11Texture2D,
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_NV12, DXGI_SAMPLE_DESC};
 
 use super::nv12::{self, Chroma, Plane, Size, Target};
-use crate::ffmpeg::{text, Frame};
+use crate::ffmpeg::{Frame, text};
 use crate::gpu::Gpu;
 
 type Free = Arc<Mutex<Vec<ID3D11Texture2D>>>;
