@@ -29,7 +29,7 @@ Con el CLI de Fexarium, **cuando exista**:
 fexarium install spectrifex
 ```
 
-Mientras tanto, desde la página de [Releases](https://github.com/israelazt/spectrifex/releases): descarga `spectrifex-<versión>-windows-x86_64.zip`, comprueba su hash con el archivo `.sha256` (`Get-FileHash <zip>`) y descomprímelo en la carpeta que quieras. No hay instalador ni se escribe en el registro. Para desinstalar, se borra esa carpeta; los ajustes y el log van en `%LOCALAPPDATA%\Fexarium\Spectrifex\`. Las primeras versiones solo traen `--version`: todavía no reproducen vídeo.
+Mientras tanto, desde la página de [Releases](https://github.com/israeldeldesierto/spectrifex/releases): descarga `spectrifex-<versión>-windows-x86_64.zip`, comprueba su hash con el archivo `.sha256` (`Get-FileHash <zip>`) y descomprímelo en la carpeta que quieras. No hay instalador ni se escribe en el registro. Para desinstalar, se borra esa carpeta; los ajustes y el log van en `%LOCALAPPDATA%\Fexarium\Spectrifex\`. Las primeras versiones solo traen `--version`: todavía no reproducen vídeo.
 
 Para armar el zip en local: `powershell -File tools/package.ps1` y `powershell -File tools/check_install.ps1 -SkipProbe`.
 
