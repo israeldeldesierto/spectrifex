@@ -6,12 +6,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
-use spectrifex_domain::log_warn;
 use spectrifex_domain::media::{MediaInfo, QueueLimits};
+use spectrifex_domain::{log_info, log_warn};
 
 use super::audio::{self, AudioOrder, AudioSetup};
 use super::audio_decoder::AudioDecoder;
-use super::control::Waker;
+use super::control::{Waker, lock};
 use super::demux::{Demuxer, Played};
 use super::open::Opened;
 use super::queue::{Bell, PacketQueues};
@@ -200,6 +200,12 @@ impl Drop for FfmpegSession {
         }
         if let Some(screen) = &self.screen {
             screen.detach(Arc::clone(&self.shared));
+            let stats = lock(&self.shared.control.stats);
+            log_info!(
+                "video closed: {} frames shown, {} dropped",
+                stats.shown,
+                stats.dropped
+            );
         }
     }
 }
