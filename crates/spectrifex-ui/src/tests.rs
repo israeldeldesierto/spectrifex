@@ -228,3 +228,12 @@ fn the_interface_writes_no_colour_of_its_own() {
     let found = fx_ui::tokens::guard::only_tokens_in(&sources, &[]);
     assert!(found.is_empty(), "{found:?}");
 }
+
+#[test]
+fn the_header_draws_the_full_logo() {
+    let mut frame: fx_draw::Frame<()> = fx_draw::Frame::default();
+    let theme = fx_ui::tokens::Theme::dark(1.0);
+    crate::logo::MARK.draw(&mut frame, &theme, 0, 0, 32);
+    // Two letter pieces and three stripes; the simplified drawing has one stripe.
+    assert_eq!(frame.list.base.len(), 5);
+}
