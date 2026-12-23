@@ -29,6 +29,7 @@ impl DecodeBencher for FfmpegOpener {
         let opened = Opened::new(path)?;
         let stream = opened.played.video.ok_or(texts::NO_VIDEO)?;
         let (parameters, _) = opened.stream(stream)?;
+        // MUT: the measure adds to it while it runs.
         let mut bench = Bench {
             decoder: VideoDecoder::open(&parameters, &gpu, software)?,
             gpu: &gpu,
@@ -107,6 +108,7 @@ impl Bench<'_> {
 
 /// The processor time of this process, in all its threads.
 fn cpu_time() -> Result<MediaTime, String> {
+    // MUT: the call writes the four times here.
     let mut times = [FILETIME::default(); 4];
     let [created, exited, kernel, user] = &mut times;
     // SAFETY: the pseudo handle of this process and four places to write.

@@ -22,11 +22,7 @@ pub fn pts_to_media_time(pts: i64, tb_num: i32, tb_den: i32) -> Option<MediaTime
 
 fn divide_to_nearest(value: i128, by: i128) -> i128 {
     let half = by / 2;
-    if value >= 0 {
-        (value + half) / by
-    } else {
-        (value - half) / by
-    }
+    (value + half * value.signum()) / by
 }
 
 #[cfg(test)]

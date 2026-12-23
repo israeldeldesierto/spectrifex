@@ -8,8 +8,13 @@ use std::time::{Duration, Instant};
 
 use spectrifex_domain::ports::MediaOpener;
 
+use spectrifex_domain::media::MediaTime;
+use spectrifex_domain::ports::{MediaSession, SessionEvent};
+use spectrifex_domain::speed::Speed;
+
 use super::*;
 use crate::session::open::{FfmpegOpener, Opened};
+use crate::session::video::FrameItem;
 use crate::test_media::{
     handle_count, peak, peak_growth_mib, sample, video_memory_bytes, working_set_bytes,
 };

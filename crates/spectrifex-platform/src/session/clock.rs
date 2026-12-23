@@ -40,12 +40,10 @@ impl MasterClock {
 
     /// Where the playback is when the system clock reads `now`.
     pub fn read(&self, now: MediaTime) -> MediaTime {
-        let micros = if self.running.load(Ordering::SeqCst) {
-            self.offset.load(Ordering::SeqCst) + self.scaled(now)
-        } else {
-            self.frozen.load(Ordering::SeqCst)
-        };
-        MediaTime::from_micros(micros)
+        if !self.running.load(Ordering::SeqCst) {
+            return MediaTime::from_micros(self.frozen.load(Ordering::SeqCst));
+        }
+        MediaTime::from_micros(self.offset.load(Ordering::SeqCst) + self.scaled(now))
     }
 
     /// Stops it at `position`.

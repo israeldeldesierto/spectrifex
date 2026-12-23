@@ -33,6 +33,7 @@ impl PooledTexture {
 
 impl Drop for PooledTexture {
     fn drop(&mut self) {
+        // MUT: changed under its lock.
         let mut free = self.pool.lock().unwrap_or_else(|e| e.into_inner());
         free.push(self.texture.clone());
     }
@@ -127,6 +128,7 @@ fn nv12_texture(gpu: &Gpu, size: (u32, u32), purpose: Use) -> Result<ID3D11Textu
         CPUAccessFlags: access,
         MiscFlags: 0,
     };
+    // MUT: the call writes the texture here.
     let mut texture = None;
     // SAFETY: a complete descriptor and an out pointer.
     unsafe { gpu.device.CreateTexture2D(&desc, None, Some(&mut texture)) }
@@ -182,6 +184,7 @@ fn write_texture(
     luma: Plane<'_>,
     chroma: &Chroma<'_>,
 ) -> Result<(), String> {
+    // MUT: the call writes the mapping here.
     let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
     // SAFETY: a dynamic texture mapped for writing only; nothing is read back.
     unsafe {
@@ -196,6 +199,7 @@ fn write_texture(
     let bytes = unsafe {
         std::slice::from_raw_parts_mut(mapped.pData.cast::<u8>(), pitch * (luma_rows * 3 / 2))
     };
+    // MUT: filled plane by plane.
     let mut target = Target {
         bytes,
         pitch,

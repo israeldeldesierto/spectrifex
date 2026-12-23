@@ -31,7 +31,7 @@ fn within_budget(second: u64) -> bool {
     static USED: AtomicU64 = AtomicU64::new(0);
     let used = USED.load(Ordering::Relaxed);
     let (last, lines) = (used >> 16, used & 0xffff);
-    let lines = if last == second { lines } else { 0 };
+    let lines = lines * u64::from(last == second);
     if lines >= LINES_PER_SECOND {
         return false;
     }
@@ -54,7 +54,9 @@ unsafe extern "C" fn forward(
     if !within_budget(second) {
         return;
     }
+    // MUT: FFmpeg writes the line here.
     let mut line = [0 as c_char; 1024];
+    // MUT: FFmpeg keeps its state here between calls.
     let mut prefix: c_int = 1;
     // SAFETY: the arguments are the ones FFmpeg gave for this format, used once;
     // the buffer is as long as the length passed and the result ends in NUL.

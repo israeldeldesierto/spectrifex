@@ -63,17 +63,7 @@ impl DecodedFrame {
         let raw = unsafe { &*frame.as_ptr() };
         let size = (raw.width.unsigned_abs(), raw.height.unsigned_abs());
         let interlaced = field_order(raw.flags);
-        let (texture, picture) = if is_hardware(&frame) {
-            let (texture, slice) = surface(raw)?;
-            let picture = Picture::Hardware {
-                _frame: frame,
-                slice,
-            };
-            (texture, picture)
-        } else {
-            let loan = uploader.upload(gpu, &frame)?;
-            (loan.texture().clone(), Picture::Software(loan))
-        };
+        let (texture, picture) = picture_of(frame, gpu, uploader)?;
         Ok(Self {
             pts,
             serial,
@@ -95,12 +85,31 @@ impl DecodedFrame {
 
 fn field_order(flags: i32) -> Option<FieldOrder> {
     if flags & ff::AV_FRAME_FLAG_INTERLACED as i32 == 0 {
-        None
-    } else if flags & ff::AV_FRAME_FLAG_TOP_FIELD_FIRST as i32 != 0 {
-        Some(FieldOrder::TopFirst)
-    } else {
-        Some(FieldOrder::BottomFirst)
+        return None;
     }
+    if flags & ff::AV_FRAME_FLAG_TOP_FIELD_FIRST as i32 != 0 {
+        return Some(FieldOrder::TopFirst);
+    }
+    Some(FieldOrder::BottomFirst)
+}
+
+/// The texture that holds the picture, uploading it if it is in memory.
+fn picture_of(
+    frame: Frame,
+    gpu: &Gpu,
+    uploader: &mut Uploader,
+) -> Result<(ID3D11Texture2D, Picture), String> {
+    if !is_hardware(&frame) {
+        let loan = uploader.upload(gpu, &frame)?;
+        return Ok((loan.texture().clone(), Picture::Software(loan)));
+    }
+    // SAFETY: a decoded frame we own.
+    let (texture, slice) = surface(unsafe { &*frame.as_ptr() })?;
+    let picture = Picture::Hardware {
+        _frame: frame,
+        slice,
+    };
+    Ok((texture, picture))
 }
 
 /// The texture and slice of a D3D11VA frame.

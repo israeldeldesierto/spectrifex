@@ -28,7 +28,7 @@ pub fn media_info(input: &FormatCtx) -> MediaInfo {
 pub fn start_time(input: &FormatCtx) -> MediaTime {
     // SAFETY: an open context.
     let start = unsafe { (*input.as_ptr()).start_time };
-    MediaTime::from_micros(if start == NO_PTS { 0 } else { start })
+    MediaTime::from_micros(start * i64::from(start != NO_PTS))
 }
 
 /// # Safety
@@ -45,11 +45,9 @@ unsafe fn raw_stream(input: &FormatCtx, stream: *mut ff::AVStream) -> RawStream 
     // SAFETY: the open file and one of its streams; no frame is needed.
     let aspect =
         unsafe { ff::av_guess_sample_aspect_ratio(input.as_ptr(), stream, ptr::null_mut()) };
-    let rate = if head.avg_frame_rate.num > 0 {
-        head.avg_frame_rate
-    } else {
-        head.r_frame_rate
-    };
+    let rate = Some(head.avg_frame_rate)
+        .filter(|rate| rate.num > 0)
+        .unwrap_or(head.r_frame_rate);
     RawStream {
         index: usize::try_from(head.index).unwrap_or(0),
         kind,

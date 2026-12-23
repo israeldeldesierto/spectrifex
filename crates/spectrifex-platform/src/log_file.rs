@@ -32,6 +32,7 @@ impl LogFile {
 
     fn append(&self, line: &str) -> std::io::Result<()> {
         // A thread that panicked while logging leaves the file usable.
+        // MUT: the file is kept open between lines.
         let mut open = self.open.lock().unwrap_or_else(|e| e.into_inner());
         if open.as_ref().is_some_and(|(_, size)| *size >= self.limit) {
             *open = None;

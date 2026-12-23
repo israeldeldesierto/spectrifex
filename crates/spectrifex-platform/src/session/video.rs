@@ -45,8 +45,11 @@ struct Run {
 }
 
 impl VideoThread {
+    // MUT: the loop owns the state of the thread.
     pub fn run(mut self, packets: &PacketQueues<Packet>) {
+        // MUT: the loop owns the state of the thread.
         let mut run = Run::default();
+        // MUT: it keeps the textures it lends.
         let mut uploader = Uploader::default();
         while let Some(message) = packets.pop(Track::Video) {
             let serial = match &message {

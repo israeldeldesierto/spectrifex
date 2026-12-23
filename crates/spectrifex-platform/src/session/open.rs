@@ -54,10 +54,11 @@ impl FfmpegOpener {
 
     /// For the window whose screen draws with the device of `gpu`.
     pub fn on_screen(gpu: Arc<GpuSlot>, screen: Arc<dyn Screen>, waker: Waker) -> Self {
-        let mut opener = Self::with_waker(waker);
-        opener.gpu = gpu;
-        opener.screen = Some(screen);
-        opener
+        Self {
+            gpu,
+            screen: Some(screen),
+            ..Self::with_waker(waker)
+        }
     }
 
     pub(super) fn gpu(&self) -> Result<Arc<Gpu>, String> {
@@ -73,6 +74,7 @@ impl MediaOpener for FfmpegOpener {
             None => None,
         };
         let has_video = gpu.is_some();
+        // MUT: the screen is given to it once it runs.
         let mut session = FfmpegSession::start(opened, gpu, Arc::clone(&self.waker))?;
         if let Some(screen) = self.screen.as_ref().filter(|_| has_video) {
             session.show_on(Arc::clone(screen));

@@ -95,6 +95,7 @@ impl Swapchain {
 
     pub fn clear_black(&self, gpu: &Gpu) -> Result<(), String> {
         let buffer = self.buffer()?;
+        // MUT: the call writes its answer here.
         let mut view: Option<ID3D11RenderTargetView> = None;
         // SAFETY: a live render target and an out pointer.
         unsafe {

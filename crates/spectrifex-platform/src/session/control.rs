@@ -129,6 +129,7 @@ impl Control {
     /// Makes a new seek the current one.
     pub fn request_seek(&self, target: MediaTime, exact: bool) -> SeekRequest {
         *lock(&self.asked_at) = self.now();
+        // MUT: changed under its lock.
         let mut seek = lock(&self.seek);
         *seek = SeekRequest {
             serial: seek.serial + 1,

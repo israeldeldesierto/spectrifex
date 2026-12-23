@@ -50,6 +50,7 @@ pub struct ProAudioThread(Option<HANDLE>);
 
 impl ProAudioThread {
     pub fn enter() -> Self {
+        // MUT: the call writes the task index here.
         let mut index = 0;
         // SAFETY: a static task name and a place for the index.
         let handle = unsafe { AvSetMmThreadCharacteristicsW(w!("Playback"), &mut index) };
@@ -168,6 +169,7 @@ impl AudioDevice {
 
     /// The frames the device has played since it was last reset.
     pub fn played_frames(&self) -> Result<u64, String> {
+        // MUT: the call writes its answer here.
         let mut position = 0;
         // SAFETY: a live clock and a place for the position.
         unsafe { self.clock.GetPosition(&mut position, None) }.map_err(failed("posición"))?;
@@ -239,14 +241,9 @@ unsafe fn read_format(mix: *const WAVEFORMATEX) -> Result<MixFormat, String> {
     // SAFETY: the caller's contract. The structure is packed: read by value.
     let base = unsafe { std::ptr::read_unaligned(mix) };
     let tag = u32::from(base.wFormatTag);
-    let (float, speakers) = if tag == WAVE_FORMAT_EXTENSIBLE && base.cbSize >= 22 {
-        // SAFETY: an extensible format is this long.
-        let long = unsafe { std::ptr::read_unaligned(mix.cast::<WAVEFORMATEXTENSIBLE>()) };
-        let kind = long.SubFormat;
-        (kind == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, long.dwChannelMask)
-    } else {
-        (tag == WAVE_FORMAT_IEEE_FLOAT, 0)
-    };
+    // SAFETY: the caller's contract.
+    let extensible = unsafe { extensible(mix, tag, base.cbSize) };
+    let (float, speakers) = extensible.unwrap_or((tag == WAVE_FORMAT_IEEE_FLOAT, 0));
     let (rate, channels, bits) = (base.nSamplesPerSec, base.nChannels, base.wBitsPerSample);
     if !float || bits != 32 || channels == 0 || rate == 0 {
         return Err(format!(
@@ -257,5 +254,19 @@ unsafe fn read_format(mix: *const WAVEFORMATEX) -> Result<MixFormat, String> {
         rate,
         channels,
         speakers,
+    })
+}
+
+/// Whether an extensible format is of floats, and its speakers; `None` for any
+/// other format.
+///
+/// # Safety
+/// As [`read_format`].
+unsafe fn extensible(mix: *const WAVEFORMATEX, tag: u32, extra: u16) -> Option<(bool, u32)> {
+    (tag == WAVE_FORMAT_EXTENSIBLE && extra >= 22).then(|| {
+        // SAFETY: an extensible format is this long.
+        let long = unsafe { std::ptr::read_unaligned(mix.cast::<WAVEFORMATEXTENSIBLE>()) };
+        let kind = long.SubFormat;
+        (kind == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, long.dwChannelMask)
     })
 }

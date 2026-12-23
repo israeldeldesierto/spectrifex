@@ -20,12 +20,9 @@ pub struct Played {
 impl Played {
     fn track(self, stream: usize) -> Option<Track> {
         if self.video == Some(stream) {
-            Some(Track::Video)
-        } else if self.audio == Some(stream) {
-            Some(Track::Audio)
-        } else {
-            None
+            return Some(Track::Video);
         }
+        (self.audio == Some(stream)).then_some(Track::Audio)
     }
 }
 
@@ -56,6 +53,7 @@ impl Demuxer {
     }
 
     /// Reads until told to stop.
+    // MUT: the loop owns the state of the reader.
     pub fn run(mut self, queues: &PacketQueues<Packet>, control: &Control) {
         while !control.stopping() {
             // Read first, so an interruption after it ends the waits below.
@@ -66,7 +64,9 @@ impl Demuxer {
             }
             if self.ended {
                 queues.wait_for_interruption(seen);
-            } else if queues.wait_for_room(seen) {
+                continue;
+            }
+            if queues.wait_for_room(seen) {
                 self.read_one(queues);
             }
         }

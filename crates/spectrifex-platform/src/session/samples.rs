@@ -48,6 +48,7 @@ impl SampleQueue {
     /// after it.
     pub fn push(&mut self, pts: MediaTime, samples: &[f32]) {
         let frames = samples.len() / self.channels;
+        // MUT: counts how far into the queue it has read.
         let mut from = 0;
         if !self.started {
             let early = self.frames_in(self.target - pts);

@@ -58,19 +58,8 @@ impl VideoDecoder {
         let ret =
             unsafe { ff::avcodec_parameters_to_context(context.as_ptr(), parameters.as_ptr()) };
         check(ret, "avcodec_parameters_to_context")?;
-        let hardware = if software {
-            Hardware::NotWanted
-        } else if has_d3d11va(codec) {
-            Hardware::Used
-        } else {
-            Hardware::NoSuchDecoder
-        };
-        if hardware == Hardware::Used {
-            use_gpu(&context, gpu)?;
-        } else {
-            // SAFETY: not open yet. 0 = as many threads as the processor has.
-            unsafe { (*context.as_ptr()).thread_count = 0 };
-        }
+        let hardware = Hardware::of(software, codec);
+        set_up(&context, hardware, gpu)?;
         // SAFETY: the context was allocated for this decoder.
         let ret = unsafe { ff::avcodec_open2(context.as_ptr(), codec, ptr::null_mut()) };
         check(ret, "avcodec_open2")?;
@@ -177,11 +166,34 @@ fn hardware_device(gpu: &Gpu) -> Result<BufferRef, String> {
     Ok(buffer)
 }
 
+impl Hardware {
+    fn of(software: bool, codec: *const ff::AVCodec) -> Self {
+        if software {
+            return Self::NotWanted;
+        }
+        if has_d3d11va(codec) {
+            return Self::Used;
+        }
+        Self::NoSuchDecoder
+    }
+}
+
+/// Before it is opened: the GPU, or as many threads as the processor has.
+fn set_up(context: &CodecCtx, hardware: Hardware, gpu: &Gpu) -> Result<(), String> {
+    if hardware == Hardware::Used {
+        return use_gpu(context, gpu);
+    }
+    // SAFETY: not open yet. 0 = as many threads as the processor has.
+    unsafe { (*context.as_ptr()).thread_count = 0 };
+    Ok(())
+}
+
 /// Chooses D3D11 frames when the decoder offers them, else a software format.
 unsafe extern "C" fn pick_d3d11(
     context: *mut ff::AVCodecContext,
     formats: *const ff::AVPixelFormat,
 ) -> ff::AVPixelFormat {
+    // MUT: walks the list FFmpeg gave.
     let mut next = formats;
     // SAFETY: FFmpeg passes a list that ends in AV_PIX_FMT_NONE.
     while unsafe { *next } != ff::AVPixelFormat_AV_PIX_FMT_NONE {

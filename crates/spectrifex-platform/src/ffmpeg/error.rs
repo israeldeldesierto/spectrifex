@@ -22,6 +22,7 @@ pub fn text(pointer: *const c_char) -> String {
 
 /// What FFmpeg says about a negative result.
 pub fn error_text(code: c_int) -> String {
+    // MUT: FFmpeg writes the message here.
     let mut buffer = [0 as c_char; ff::AV_ERROR_MAX_STRING_SIZE as usize];
     // SAFETY: the buffer is as long as the length passed; av_strerror ends it.
     unsafe { ff::av_strerror(code, buffer.as_mut_ptr(), buffer.len()) };

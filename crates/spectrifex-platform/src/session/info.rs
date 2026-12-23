@@ -69,11 +69,9 @@ pub fn stream_info(raw: &RawStream) -> StreamInfo {
 fn video_format(raw: &RawStream) -> VideoFormat {
     let size = |v: i32| u32::try_from(v).unwrap_or(0);
     let (across, down) = raw.sample_aspect;
-    let sample_aspect = if across > 0 && down > 0 {
-        (size(across), size(down))
-    } else {
-        (1, 1)
-    };
+    let sample_aspect = Some((across, down))
+        .filter(|&(across, down)| across > 0 && down > 0)
+        .map_or((1, 1), |(across, down)| (size(across), size(down)));
     let (frames, seconds) = raw.frame_rate;
     VideoFormat {
         size: PixelSize {
@@ -108,10 +106,9 @@ fn colorimetry(raw: &RawStream) -> Colorimetry {
         SPACE_BT2020_NCL | SPACE_BT2020_CL => Some(ColorMatrix::Bt2020),
         _ => None,
     };
-    let transfer = if raw.color_transfer == TRANSFER_PQ {
-        Transfer::Pq
-    } else {
-        Transfer::Sdr
+    let transfer = match raw.color_transfer {
+        TRANSFER_PQ => Transfer::Pq,
+        _ => Transfer::Sdr,
     };
     Colorimetry {
         matrix,

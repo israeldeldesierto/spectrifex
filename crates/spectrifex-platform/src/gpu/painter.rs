@@ -186,6 +186,7 @@ impl Processor {
                 },
             },
         };
+        // MUT: the call writes its answer here.
         let mut view = None;
         // SAFETY: a live texture and enumerator and an out pointer.
         unsafe {
@@ -216,6 +217,7 @@ impl Processor {
             ViewDimension: D3D11_VPOV_DIMENSION_TEXTURE2D,
             Anonymous: Default::default(),
         };
+        // MUT: the call writes its answer here.
         let mut view = None;
         // SAFETY: a live render target; mip 0 is the zeroed union.
         unsafe {
@@ -238,6 +240,7 @@ impl Processor {
         input: ID3D11VideoProcessorInputView,
         output: &ID3D11VideoProcessorOutputView,
     ) -> Result<(), String> {
+        // MUT: the call takes the streams as writable.
         let mut streams = [D3D11_VIDEO_PROCESSOR_STREAM {
             Enable: true.into(),
             pInputSurface: ManuallyDrop::new(Some(input)),

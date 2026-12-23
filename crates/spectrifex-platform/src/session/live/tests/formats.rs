@@ -3,6 +3,9 @@
 
 use std::fs;
 
+use spectrifex_domain::media::MediaTime;
+use spectrifex_domain::ports::{MediaSession, SessionEvent};
+
 use super::*;
 
 const CLIPS: [&str; 17] = [

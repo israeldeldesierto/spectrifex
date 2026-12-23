@@ -53,6 +53,7 @@ impl Gpu {
 
 fn create_device() -> Result<(ID3D11Device, ID3D11DeviceContext), String> {
     let levels = [D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0];
+    // MUT: the call writes the device and its context here.
     let (mut device, mut context) = (None, None);
     // SAFETY: the out pointers live during the call and there is no software
     // module.

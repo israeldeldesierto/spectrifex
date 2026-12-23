@@ -89,6 +89,7 @@ impl Layout {
 
     /// The usual layout of so many channels.
     fn usual(channels: i32) -> Self {
+        // MUT: FFmpeg fills the layout.
         let mut layout = Self::empty();
         // SAFETY: an empty layout to fill.
         unsafe { ff::av_channel_layout_default(&mut layout.0, channels) };
@@ -100,6 +101,7 @@ impl Layout {
         if speakers.count_ones() as i32 != channels {
             return Self::usual(channels);
         }
+        // MUT: FFmpeg fills the layout.
         let mut layout = Self::empty();
         // SAFETY: an empty layout to fill.
         let ret = unsafe { ff::av_channel_layout_from_mask(&mut layout.0, u64::from(speakers)) };
@@ -152,6 +154,7 @@ impl Resampler {
         let room = unsafe { ff::swr_get_out_samples(converter.as_ptr(), raw.nb_samples) };
         let room = usize::try_from(check(room, "swr_get_out_samples")?).unwrap_or(0);
         self.samples.resize(room * channels, 0.0);
+        // MUT: swr writes through this array of pointers.
         let mut out = [self.samples.as_mut_ptr().cast::<u8>()];
         // SAFETY: the output holds `room` interleaved frames; the input planes
         // are those of the frame, with the format the converter was built for.
@@ -176,6 +179,7 @@ impl Resampler {
         let source = usual.as_ref().map_or(&frame.ch_layout, |l| &l.0);
         let channels = i32::from(self.output.channels);
         let target = Layout::of_speakers(self.output.speakers, channels);
+        // MUT: FFmpeg writes the converter here.
         let mut converter = ptr::null_mut();
         // SAFETY: both layouts live through the call, which copies them.
         let ret = unsafe {

@@ -125,7 +125,9 @@ impl FormatCtx {
         // FFmpeg takes UTF-8 and opens it with the wide functions of Windows.
         let path = path.to_str().ok_or("la ruta no es texto válido")?;
         let url = CString::new(path).map_err(|_| "la ruta tiene un byte nulo")?;
+        // MUT: the call takes out the options it used.
         let mut dictionary = Dictionary::new(options)?;
+        // MUT: the call writes the context here.
         let mut context = ptr::null_mut();
         // SAFETY: `url` and the dictionary outlive the call; a null context asks
         // FFmpeg to allocate one, and on failure it leaves nothing to free.
@@ -161,6 +163,7 @@ struct Dictionary(*mut ff::AVDictionary);
 
 impl Dictionary {
     fn new(entries: &[(&str, &str)]) -> Result<Self, String> {
+        // MUT: the call takes out the options it used.
         let mut dictionary = Self(ptr::null_mut());
         for (key, value) in entries {
             let key = CString::new(*key).map_err(|_| "opción con un byte nulo")?;
