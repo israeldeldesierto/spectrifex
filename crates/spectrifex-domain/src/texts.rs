@@ -1,6 +1,16 @@
 //! What the user reads. Only in Spanish for now; the strings move to `i18n`
 //! when English arrives.
 
+/// What the buttons are called, for screen readers.
+pub const PLAY: &str = "Reproducir";
+pub const PAUSE: &str = "Pausar";
+pub const BACK: &str = "Atrás 5 segundos";
+pub const FORWARD: &str = "Adelante 5 segundos";
+pub const SPEED: &str = "Velocidad";
+pub const MUTE: &str = "Silenciar";
+pub const FULL_SCREEN: &str = "Pantalla completa";
+pub const WINDOW_BUTTONS: [&str; 3] = ["Minimizar", "Maximizar", "Cerrar"];
+
 /// With no file open.
 pub const DROP_HINT: &str = "Arrastra un vídeo aquí o pulsa Ctrl+O";
 

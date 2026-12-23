@@ -11,7 +11,6 @@ const PENDING: &[&str] = &[
     "apps/spectrifex/src/main.rs",
     "apps/spectrifex/src/os/windows.rs",
     "apps/spectrifex/src/window/mod.rs",
-    "apps/spectrifex/src/window/mouse.rs",
     "crates/spectrifex-platform/src/audio/wasapi.rs",
     "crates/spectrifex-platform/src/ffmpeg/error.rs",
     "crates/spectrifex-platform/src/ffmpeg/handles.rs",
@@ -20,13 +19,6 @@ const PENDING: &[&str] = &[
     "crates/spectrifex-platform/src/gpu/device.rs",
     "crates/spectrifex-platform/src/gpu/painter.rs",
     "crates/spectrifex-platform/src/log_file.rs",
-    "crates/spectrifex-platform/src/overlay/batch.rs",
-    "crates/spectrifex-platform/src/overlay/buffer.rs",
-    "crates/spectrifex-platform/src/overlay/letters.rs",
-    "crates/spectrifex-platform/src/overlay/mod.rs",
-    "crates/spectrifex-platform/src/overlay/pipeline.rs",
-    "crates/spectrifex-platform/src/overlay/regions.rs",
-    "crates/spectrifex-platform/src/overlay/shader.rs",
     "crates/spectrifex-platform/src/screen/presenter.rs",
     "crates/spectrifex-platform/src/screen/swapchain.rs",
     "crates/spectrifex-platform/src/session/audio.rs",
@@ -45,10 +37,6 @@ const PENDING: &[&str] = &[
     "crates/spectrifex-platform/src/session/samples.rs",
     "crates/spectrifex-platform/src/session/upload.rs",
     "crates/spectrifex-platform/src/session/video.rs",
-    "crates/spectrifex-ui/src/card.rs",
-    "crates/spectrifex-ui/src/frame.rs",
-    "crates/spectrifex-ui/src/input.rs",
-    "crates/spectrifex-ui/src/layout.rs",
 ];
 
 const PLATFORM: &str = "crates/spectrifex-platform/";

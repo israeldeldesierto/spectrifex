@@ -4,11 +4,13 @@ use windows::Win32::Graphics::Direct3D::Fxc::{D3DCOMPILE_OPTIMIZATION_LEVEL3, D3
 use windows::Win32::Graphics::Direct3D::ID3DBlob;
 use windows::core::{PCSTR, s};
 
-const SOURCE: &str = include_str!("shaders.hlsl");
+const SOURCE: &str = include_str!("compose.hlsl");
 
 /// The compiled code of the entry point `entry` for the shader model `model`.
 pub fn compile(entry: PCSTR, model: PCSTR) -> Result<Blob, String> {
+    // MUT: the call writes its answer here.
     let mut code = None;
+    // MUT: the call writes its answer here.
     let mut errors = None;
     // SAFETY: the source lives through the call with the length given, the
     // names are constant texts ending in zero, and both outputs live through it.
@@ -16,7 +18,7 @@ pub fn compile(entry: PCSTR, model: PCSTR) -> Result<Blob, String> {
         D3DCompile(
             SOURCE.as_ptr().cast(),
             SOURCE.len(),
-            s!("shaders.hlsl"),
+            s!("compose.hlsl"),
             None,
             None,
             entry,

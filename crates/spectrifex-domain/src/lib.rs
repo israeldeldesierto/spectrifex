@@ -7,7 +7,6 @@
 pub mod action;
 pub mod color;
 pub mod decode_report;
-pub mod draw;
 pub mod events;
 pub mod keys;
 pub mod layout;

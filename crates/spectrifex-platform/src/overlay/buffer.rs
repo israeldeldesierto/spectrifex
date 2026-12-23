@@ -7,8 +7,10 @@ use windows::Win32::Graphics::Direct3D11::{
     D3D11_MAPPED_SUBRESOURCE, D3D11_USAGE_DYNAMIC, ID3D11Buffer, ID3D11Device, ID3D11DeviceContext,
 };
 
-use super::batch::Instance;
-use super::pipeline::{created, failed};
+use super::d3d::{created, failed};
+
+/// Left, top, width and height of one part of the window, in pixels.
+pub type Instance = [f32; 4];
 
 /// How many fit in the first one.
 const FIRST_ROOM: usize = 128;
@@ -53,6 +55,7 @@ impl InstanceBuffer {
             CPUAccessFlags: D3D11_CPU_ACCESS_WRITE.0 as u32,
             ..Default::default()
         };
+        // MUT: the call writes its answer here.
         let mut buffer = None;
         // SAFETY: the description and the output live through the call.
         unsafe { device.CreateBuffer(&description, None, Some(&mut buffer)) }
@@ -69,6 +72,7 @@ fn write(
     buffer: &ID3D11Buffer,
     instances: &[Instance],
 ) -> Result<(), String> {
+    // MUT: Direct3D says here where the memory is.
     let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
     // SAFETY: a dynamic buffer mapped for writing; `mapped` lives through it.
     unsafe { context.Map(buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, Some(&mut mapped)) }

@@ -29,10 +29,11 @@ mod win;
 pub use clock::SystemClock;
 #[cfg(windows)]
 pub use data_folder::data_folder;
+#[cfg(windows)]
+pub use fx_win::{Measurer, Painter, save_png};
 pub use log_console::install_stderr_log;
 pub use log_file::install_file_log;
-#[cfg(windows)]
-pub use screen::{D3dSurface, create as create_screen};
+pub use screen::{Card, D3dSurface, create as create_screen};
 #[cfg(windows)]
 pub use session::FfmpegOpener;
 pub use settings_file::FileSettingsStore;

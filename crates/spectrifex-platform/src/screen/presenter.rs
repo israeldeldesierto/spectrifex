@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
-use spectrifex_domain::draw::DrawList;
+use fx_ui::draw::DrawList;
 use spectrifex_domain::layout::{PixelSize, Rect, Rotation, fit};
 use spectrifex_domain::log_error;
 use spectrifex_domain::media::MediaTime;

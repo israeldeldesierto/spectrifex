@@ -11,8 +11,6 @@ pub const PAUSE: char = '\u{e12e}';
 pub const BACK: char = '\u{e148}';
 /// `rotate-cw`: five seconds forward.
 pub const FORWARD: char = '\u{e149}';
-/// `chevron-down`: the speed menu.
-pub const MENU: char = '\u{e06d}';
 /// `volume-2`: above half.
 pub const VOLUME_HIGH: char = '\u{e1ab}';
 /// `volume-1`
@@ -23,34 +21,18 @@ pub const VOLUME_MUTED: char = '\u{e1ac}';
 pub const FULL_SCREEN: char = '\u{e112}';
 /// `minimize`
 pub const EXIT_FULL_SCREEN: char = '\u{e11a}';
-/// `minus`: the title bar.
-pub const MINIMIZE: char = '\u{e11c}';
-/// `square`: the title bar.
-pub const MAXIMIZE: char = '\u{e167}';
-/// `copy`: the title bar of a maximized window.
-pub const RESTORE: char = '\u{e09e}';
-/// `x`: the title bar.
-pub const CLOSE: char = '\u{e1b2}';
-/// `film`: no file.
-pub const EMPTY: char = '\u{e0d0}';
 
 /// Every icon, for the test of the font.
-pub const ALL: [char; 15] = [
+pub const ALL: [char; 9] = [
     PLAY,
     PAUSE,
     BACK,
     FORWARD,
-    MENU,
     VOLUME_HIGH,
     VOLUME_LOW,
     VOLUME_MUTED,
     FULL_SCREEN,
     EXIT_FULL_SCREEN,
-    MINIMIZE,
-    MAXIMIZE,
-    RESTORE,
-    CLOSE,
-    EMPTY,
 ];
 
 #[cfg(test)]
@@ -113,6 +95,16 @@ mod tests {
                 has_glyph(crate::LUCIDE_FONT, icon as usize),
                 "U+{:04X} is not in the cut font: run tools/subset_fonts.py",
                 icon as u32
+            );
+        }
+    }
+
+    #[test]
+    fn the_icons_of_the_kit_are_in_the_cut_font_too() {
+        for (name, icon) in fx_ui::assets::icons::KIT_ICONS {
+            assert!(
+                has_glyph(crate::LUCIDE_FONT, *icon as usize),
+                "{name} is not in the cut font: run tools/subset_fonts.py"
             );
         }
     }

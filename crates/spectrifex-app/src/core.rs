@@ -3,7 +3,6 @@
 //! and the playback; the rest belongs to [`PlaybackService`] and the domain.
 
 use spectrifex_domain::action::Action;
-use spectrifex_domain::draw::DrawList;
 use spectrifex_domain::events::AppEvent;
 use spectrifex_domain::keys::{Key, Mods, action_for};
 use spectrifex_domain::layout::{PixelSize, Rect};
@@ -90,11 +89,6 @@ impl Core {
     /// Where the video goes: the window under its title bar.
     pub fn set_video_area(&mut self, area: Rect) {
         self.surface.set_video_area(area);
-    }
-
-    /// What the interface drew for the current model.
-    pub fn set_overlay(&mut self, list: DrawList, revision: u64) {
-        self.surface.set_overlay(list, revision);
     }
 
     /// A key went down: it shows the controls and may ask for something.

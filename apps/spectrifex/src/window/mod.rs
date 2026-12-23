@@ -18,6 +18,7 @@ use spectrifex_domain::ports::Clock;
 use spectrifex_domain::{log_error, texts};
 use spectrifex_platform::{FileSettingsStore, SystemClock, create_screen};
 use spectrifex_ui::pointer::Pointer;
+use spectrifex_ui::scene::Target;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalSize};
 use winit::event::{ElementState, KeyEvent, WindowEvent};
@@ -78,10 +79,10 @@ struct Player {
     core: Core,
     window: Arc<Window>,
     pointer: Pointer,
-    /// The button is down on one of the bars of the card.
-    dragging: bool,
+    /// The bar of the card the button is down on.
+    dragging: Option<Target>,
     last_bar_press: Option<Instant>,
-    shown: overlay::Shown,
+    overlay: overlay::Overlay,
     /// Why the last file could not be opened. It goes in the title until the
     /// interface draws it (task 5.4).
     failure: Option<String>,
@@ -108,7 +109,8 @@ impl App {
             let _ = proxy.send_event(Woken);
         });
         let size = pixels(window.inner_size());
-        let (surface, opener) = create_screen(handle, size, waker, spectrifex_ui::LUCIDE_FONT)?;
+        let (surface, opener, card) =
+            create_screen(handle, size, waker, spectrifex_ui::LUCIDE_FONT)?;
         let mut core = Core::new(Ports {
             opener: Box::new(opener),
             surface: Box::new(surface),
@@ -121,9 +123,9 @@ impl App {
             core,
             window,
             pointer: Pointer::default(),
-            dragging: false,
+            dragging: None,
             last_bar_press: None,
-            shown: overlay::Shown::default(),
+            overlay: overlay::Overlay::new(card)?,
             failure: None,
             title: APP_NAME.into(),
         };

@@ -3,14 +3,9 @@
 //! They need the card, so they are `#[ignore]`: `cargo test -p
 //! spectrifex-platform overlay -- --ignored`.
 
-mod design;
-mod pictures;
-mod png;
-
 use std::sync::Arc;
 
-use spectrifex_domain::draw::{Align, Draw, DrawList, Font, Rgba, Stop};
-use spectrifex_domain::layout::Rect;
+use fx_ui::draw::{DrawList, Rect, Rgba};
 use windows::Win32::Graphics::Direct3D11::{
     D3D11_BIND_RENDER_TARGET, D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE,
     D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_USAGE_STAGING, ID3D11Texture2D,
@@ -20,24 +15,24 @@ use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SA
 use super::Overlay;
 use crate::gpu::{Gpu, Target};
 
-pub const ICONS: &[u8] = include_bytes!("../../../../spectrifex-ui/assets/fonts/lucide.ttf");
+const ICONS: &[u8] = include_bytes!("../../../spectrifex-ui/assets/fonts/lucide.ttf");
+const BEHIND: [f32; 4] = [0.2, 0.2, 0.2, 1.0];
 
 /// A texture like the window's back buffer, and what is behind the overlay.
-pub struct Screen {
-    pub gpu: Arc<Gpu>,
-    pub target: Target,
+struct Screen {
+    gpu: Arc<Gpu>,
+    target: Target,
     texture: ID3D11Texture2D,
 }
 
 /// BGRA, a row after another with no padding.
-pub struct Pixels {
-    pub width: u32,
-    pub height: u32,
-    pub bgra: Vec<u8>,
+struct Pixels {
+    width: u32,
+    bgra: Vec<u8>,
 }
 
 impl Pixels {
-    pub fn at(&self, x: u32, y: u32) -> [u8; 4] {
+    fn at(&self, x: u32, y: u32) -> [u8; 4] {
         let i = (y * self.width + x) as usize * 4;
         [
             self.bgra[i],
@@ -49,14 +44,8 @@ impl Pixels {
 }
 
 impl Screen {
-    pub fn new(size: (u32, u32)) -> Self {
+    fn new(size: (u32, u32)) -> Self {
         Self::on(Arc::new(Gpu::new().expect("a graphics card")), size)
-    }
-
-    /// Another of a different size on the same card: what is drawn for one
-    /// works for the other.
-    pub fn another(&self, size: (u32, u32)) -> Self {
-        Self::on(Arc::clone(&self.gpu), size)
     }
 
     fn on(gpu: Arc<Gpu>, size: (u32, u32)) -> Self {
@@ -91,7 +80,7 @@ impl Screen {
     }
 
     /// Fills it with one colour, as what the video would be.
-    pub fn fill(&self, color: [f32; 4]) {
+    fn fill(&self, color: [f32; 4]) {
         let mut view = None;
         // SAFETY: a render target of this device and a live output.
         unsafe {
@@ -108,11 +97,11 @@ impl Screen {
         };
     }
 
-    pub fn overlay(&self) -> Overlay {
+    fn overlay(&self) -> Overlay {
         Overlay::new(Arc::clone(&self.gpu), ICONS).expect("an overlay")
     }
 
-    pub fn read(&self) -> Pixels {
+    fn read(&self) -> Pixels {
         let (width, height) = self.target.size;
         let description = D3D11_TEXTURE2D_DESC {
             Width: width,
@@ -160,90 +149,62 @@ impl Screen {
         }
         // SAFETY: mapped above.
         unsafe { context.Unmap(&staging, 0) };
-        Pixels {
-            width,
-            height,
-            bgra,
-        }
+        Pixels { width, bgra }
     }
 }
 
-pub fn rgba(r: u8, g: u8, b: u8, a: u8) -> Rgba {
-    Rgba { r, g, b, a }
-}
-
-pub fn rect(x: i32, y: i32, width: u32, height: u32) -> Rect {
-    Rect {
-        x,
-        y,
-        width,
-        height,
-    }
-}
-
-/// A list with one of everything, as a small card.
-pub fn sample() -> DrawList {
-    let mut list = vec![Draw::RoundedRect {
-        area: rect(20, 20, 300, 100),
-        radius: 14.0,
-        color: rgba(28, 29, 29, 235),
-    }];
-    list.extend(sample_bar());
-    list.extend(sample_controls());
+/// An opaque square and, away from it, one half see through.
+fn sample() -> DrawList {
+    let mut list = DrawList::default();
+    let red = Rgba {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    list.fill(Rect::new(20, 20, 100, 60), red);
+    list.fill(Rect::new(200, 20, 100, 60), red.with_alpha(128));
     list
 }
 
-fn sample_bar() -> [Draw; 2] {
-    let stop = |at, r, g, b| Stop {
-        at,
-        color: rgba(r, g, b, 255),
-    };
-    [
-        Draw::Glow {
-            area: rect(40, 40, 120, 8),
-            radius: 4.0,
-            spread: 6.0,
-            color: rgba(0, 242, 170, 90),
-        },
-        Draw::Gradient {
-            area: rect(40, 40, 120, 8),
-            radius: 4.0,
-            stops: vec![
-                stop(0.0, 7, 243, 172),
-                stop(0.5, 187, 254, 223),
-                stop(1.0, 80, 240, 247),
-            ],
-        },
-    ]
+fn near(pixel: [u8; 4], rgb: [i32; 3]) -> bool {
+    let [b, g, r, _] = pixel.map(i32::from);
+    [r, g, b].iter().zip(rgb).all(|(a, b)| (a - b).abs() <= 2)
 }
 
-fn sample_controls() -> [Draw; 4] {
-    [
-        Draw::Circle {
-            area: rect(150, 70, 44, 44),
-            color: rgba(0, 242, 170, 255),
-        },
-        Draw::Icon {
-            area: rect(150, 70, 44, 44),
-            glyph: '\u{e13c}',
-            size: 24.0,
-            color: rgba(0, 0, 0, 255),
-        },
-        Draw::Text {
-            area: rect(40, 70, 100, 30),
-            align: Align::Left,
-            text: "00:12:45".into(),
-            font: Font::MonoBold,
-            size: 15.0,
-            color: rgba(0, 242, 170, 255),
-        },
-        Draw::Text {
-            area: rect(200, 70, 120, 30),
-            align: Align::Centre,
-            text: "1.0x".into(),
-            font: Font::Mono,
-            size: 12.0,
-            color: rgba(255, 255, 255, 255),
-        },
-    ]
+#[test]
+#[ignore = "needs a graphics card"]
+fn what_the_list_covers_is_painted_and_the_rest_is_left_as_it_was() {
+    let screen = Screen::new((400, 160));
+    screen.fill(BEHIND);
+    let mut overlay = screen.overlay();
+    overlay.set(sample());
+    overlay.put_over(&screen.target).expect("it draws");
+    let pixels = screen.read();
+    assert!(near(pixels.at(2, 2), [51, 51, 51]));
+    assert!(near(pixels.at(390, 150), [51, 51, 51]));
+    assert!(near(pixels.at(60, 50), [255, 0, 0]));
+    assert!(
+        near(pixels.at(250, 50), [153, 26, 26]),
+        "{:?}",
+        pixels.at(250, 50)
+    );
+}
+
+#[test]
+#[ignore = "needs a graphics card"]
+fn the_same_picture_again_is_put_over_without_painting_it_again() {
+    let screen = Screen::new((400, 160));
+    let mut overlay = screen.overlay();
+    overlay.set(sample());
+    for _ in 0..2 {
+        screen.fill(BEHIND);
+        overlay.put_over(&screen.target).expect("it draws");
+        assert!(!overlay.dirty);
+        assert!(near(screen.read().at(60, 50), [255, 0, 0]));
+    }
+    overlay.set(DrawList::default());
+    screen.fill(BEHIND);
+    overlay.put_over(&screen.target).expect("it draws");
+    assert!(near(screen.read().at(60, 50), [51, 51, 51]));
 }

@@ -1239,6 +1239,7 @@ dependencies = [
 name = "spectrifex-ui"
 version = "0.0.1"
 dependencies = [
+ "fx-draw",
  "fx-ui",
  "spectrifex-domain",
 ]

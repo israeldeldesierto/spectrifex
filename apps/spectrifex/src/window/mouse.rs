@@ -4,8 +4,8 @@
 use std::time::{Duration, Instant};
 
 use spectrifex_domain::action::Action;
-use spectrifex_ui::input;
-use spectrifex_ui::titlebar::{Button, Edge, Hit, hit};
+use spectrifex_ui::input::{self, Edge, Hit};
+use spectrifex_ui::scene::Target;
 use winit::dpi::PhysicalPosition;
 use winit::event::{MouseButton, MouseScrollDelta};
 use winit::window::{CursorIcon, ResizeDirection};
@@ -19,30 +19,36 @@ const PIXELS_PER_NOTCH: f64 = 40.0;
 
 fn direction(edge: Edge) -> ResizeDirection {
     match edge {
-        Edge::North => ResizeDirection::North,
-        Edge::South => ResizeDirection::South,
-        Edge::East => ResizeDirection::East,
-        Edge::West => ResizeDirection::West,
-        Edge::NorthEast => ResizeDirection::NorthEast,
-        Edge::NorthWest => ResizeDirection::NorthWest,
-        Edge::SouthEast => ResizeDirection::SouthEast,
-        Edge::SouthWest => ResizeDirection::SouthWest,
+        Edge::Top => ResizeDirection::North,
+        Edge::Bottom => ResizeDirection::South,
+        Edge::Right => ResizeDirection::East,
+        Edge::Left => ResizeDirection::West,
+        Edge::TopRight => ResizeDirection::NorthEast,
+        Edge::TopLeft => ResizeDirection::NorthWest,
+        Edge::BottomRight => ResizeDirection::SouthEast,
+        Edge::BottomLeft => ResizeDirection::SouthWest,
     }
 }
 
+/// Whether a point belongs to the title bar, where the right button opens the
+/// menu of the window.
+fn on_the_bar(hit: Hit) -> bool {
+    matches!(
+        hit,
+        Hit::Caption | Hit::Control(Target::Minimize | Target::Maximize | Target::Close)
+    )
+}
+
 impl Player {
-    fn point(&self) -> Option<(i32, i32)> {
-        self.pointer.position
+    fn hit(&self, point: (i32, i32)) -> Hit {
+        input::hit(&self.overlay.scene, point, self.window.is_maximized())
     }
 
-    fn hit(&self, point: (i32, i32)) -> Hit {
-        let full_screen = self.core.model().full_screen;
-        hit(
-            &self.layout(),
-            point,
-            self.window.is_maximized(),
-            full_screen,
-        )
+    fn drag_to(&mut self, target: Target, point: (i32, i32)) {
+        let asked = input::drag(&self.overlay.scene, self.core.model(), target, point);
+        if let Some(action) = asked {
+            self.apply(action);
+        }
     }
 
     /// Windows also says the mouse moved when it did not.
@@ -52,14 +58,11 @@ impl Player {
             return;
         }
         self.apply(Action::PointerMoved);
-        if self.dragging {
-            if let Some(action) = input::drag(self.core.model(), &self.layout(), point) {
-                self.apply(action);
-            }
-            return;
+        if let Some(target) = self.dragging {
+            return self.drag_to(target, point);
         }
         let icon = match self.hit(point) {
-            Hit::Edge(edge) => CursorIcon::from(direction(edge)),
+            Hit::Resize(edge) => CursorIcon::from(direction(edge)),
             _ => CursorIcon::Default,
         };
         self.window.set_cursor(icon);
@@ -75,51 +78,47 @@ impl Player {
 
     /// Whether the window has to close.
     pub fn mouse_button(&mut self, button: MouseButton, pressed: bool) -> bool {
-        let Some(point) = self.point() else {
+        let Some(point) = self.pointer.position else {
             return false;
         };
         match (button, pressed) {
-            (MouseButton::Left, true) => self.press(point),
-            (MouseButton::Left, false) => {
-                self.dragging = false;
-                false
+            (MouseButton::Left, true) => return self.press(point),
+            (MouseButton::Left, false) => self.dragging = None,
+            (MouseButton::Right, true) if on_the_bar(self.hit(point)) => {
+                self.window
+                    .show_window_menu(PhysicalPosition::new(point.0, point.1));
             }
-            (MouseButton::Right, true) => {
-                if matches!(self.hit(point), Hit::Caption | Hit::Button(_)) {
-                    self.window
-                        .show_window_menu(PhysicalPosition::new(point.0, point.1));
-                }
-                false
-            }
-            _ => false,
-        }
-    }
-
-    fn press(&mut self, point: (i32, i32)) -> bool {
-        match self.hit(point) {
-            Hit::Edge(edge) => {
-                // It can only fail when the window is not in a state to resize.
-                let _ = self.window.drag_resize_window(direction(edge));
-            }
-            Hit::Caption => self.press_bar(),
-            Hit::Button(Button::Minimize) => self.window.set_minimized(true),
-            Hit::Button(Button::Maximize) => self.toggle_maximized(),
-            Hit::Button(Button::Close) => {
-                self.apply(Action::Close);
-                return true;
-            }
-            Hit::Client => self.press_client(point),
+            _ => {}
         }
         false
     }
 
-    fn press_client(&mut self, point: (i32, i32)) {
-        let Some(action) = input::press(self.core.model(), &self.layout(), point) else {
-            return;
-        };
+    fn press(&mut self, point: (i32, i32)) -> bool {
+        match self.hit(point) {
+            Hit::Resize(edge) => {
+                // It can only fail when the window is not in a state to resize.
+                let _ = self.window.drag_resize_window(direction(edge));
+            }
+            Hit::Caption => self.press_bar(),
+            Hit::Control(Target::Minimize) => self.window.set_minimized(true),
+            Hit::Control(Target::Maximize) => self.toggle_maximized(),
+            Hit::Control(Target::Close) => {
+                self.apply(Action::Close);
+                return true;
+            }
+            Hit::Control(target) => self.press_control(target, point),
+            Hit::Nothing => {}
+        }
+        false
+    }
+
+    fn press_control(&mut self, target: Target, point: (i32, i32)) {
         // The two bars follow the pointer while the button is down.
-        self.dragging = input::drag(self.core.model(), &self.layout(), point).is_some();
-        self.apply(action);
+        self.dragging = matches!(target, Target::Seek | Target::Volume).then_some(target);
+        let asked = input::action(&self.overlay.scene, self.core.model(), target, point);
+        if let Some(action) = asked {
+            self.apply(action);
+        }
     }
 
     /// A press on the bar drags the window; two in a row maximize it.
@@ -130,11 +129,10 @@ impl Player {
             .is_some_and(|before| now - before <= DOUBLE_CLICK);
         self.last_bar_press = (!double).then_some(now);
         if double {
-            self.toggle_maximized();
-        } else {
-            // It can only fail when the window is not in a state to move.
-            let _ = self.window.drag_window();
+            return self.toggle_maximized();
         }
+        // It can only fail when the window is not in a state to move.
+        let _ = self.window.drag_window();
     }
 
     fn toggle_maximized(&self) {

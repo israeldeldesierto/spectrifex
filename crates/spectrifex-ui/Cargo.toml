@@ -12,3 +12,7 @@ workspace = true
 [dependencies]
 spectrifex-domain = { path = "../spectrifex-domain" }
 fx-ui.workspace = true
+
+# A measurer with round numbers, the one of the kit.
+[dev-dependencies]
+fx-draw = { git = "https://github.com/israeldeldesierto/fexarium-kit", rev = "2391e13a76aa20c0982a0b3f82c7c030ebcf3933", features = ["testing"] }

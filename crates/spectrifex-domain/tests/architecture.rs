@@ -136,12 +136,9 @@ fn only_the_platform_depends_on_the_ffmpeg_bindings() {
 /// that fits and is still here fails the test.
 const TOO_BIG: &[&str] = &[
     "crates/spectrifex-platform/src/gpu/painter.rs",
-    "crates/spectrifex-platform/src/overlay/batch.rs",
-    "crates/spectrifex-platform/src/overlay/letters.rs",
     "crates/spectrifex-platform/src/screen/presenter.rs",
     "crates/spectrifex-platform/src/session/audio.rs",
     "crates/spectrifex-platform/src/session/live.rs",
-    "crates/spectrifex-ui/src/card.rs",
     "apps/spectrifex/src/window/mod.rs",
 ];
 

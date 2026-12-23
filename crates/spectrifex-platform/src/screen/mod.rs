@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
-use spectrifex_domain::draw::DrawList;
+use fx_ui::draw::DrawList;
 use spectrifex_domain::layout::{PixelSize, Rect};
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Surface;
@@ -46,14 +46,25 @@ impl Screen for Link {
     }
 }
 
+/// The way the window's interface reaches the screen: the list of what goes
+/// over the video, from the binary to the present thread.
+pub struct Card(Link);
+
+impl Card {
+    /// What to show from now on; an empty list takes it away.
+    pub fn show(&self, list: DrawList) {
+        self.0.send(Order::Overlay(list));
+    }
+}
+
 /// The surface of a window. Dropping it ends the present thread.
 pub struct D3dSurface {
     link: Link,
     thread: Option<JoinHandle<()>>,
 }
 
-/// What shows video in a window: its surface, and the opener whose sessions
-/// play on it. `window` is the handle of a window that outlives both; `waker`
+/// What shows video in a window: its surface, the opener whose sessions play
+/// on it and the card over them. `window` is the handle of a window that outlives both; `waker`
 /// is called, from any thread, when a session has news. `icons` is the bytes of
 /// the icon font, which live as long as the program.
 pub fn create(
@@ -61,7 +72,7 @@ pub fn create(
     size: PixelSize,
     waker: Waker,
     icons: &'static [u8],
-) -> Result<(D3dSurface, FfmpegOpener), String> {
+) -> Result<(D3dSurface, FfmpegOpener, Card), String> {
     let gpu = Arc::new(Gpu::new()?);
     let swapchain = Swapchain::new(&gpu, window, (size.width, size.height))?;
     // Without it the video still plays, only without the card.
@@ -81,20 +92,17 @@ pub fn create(
         .spawn(move || presenter.run(&received, &bell, &timer))
         .map_err(|e| format!("no se pudo crear el hilo present: {e}"))?;
     let opener = FfmpegOpener::on_screen(gpu, Arc::new(link.clone()), waker);
+    let card = Card(link.clone());
     let surface = D3dSurface {
         link,
         thread: Some(thread),
     };
-    Ok((surface, opener))
+    Ok((surface, opener, card))
 }
 
 impl Surface for D3dSurface {
     fn resize(&mut self, size: PixelSize, _scale: f32) {
         self.link.send(Order::Resize(size));
-    }
-
-    fn set_overlay(&mut self, list: DrawList, _revision: u64) {
-        self.link.send(Order::Overlay(list));
     }
 
     fn set_video_area(&mut self, area: Rect) {

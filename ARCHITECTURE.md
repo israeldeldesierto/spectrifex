@@ -10,7 +10,7 @@ Created on 2026-11-29 with the Fexarium architecture (the one of Luminifex and P
 | `spectrifex-platform` | The **how** on Windows | Adapters that implement the ports. What decodes bytes of the system is portable code with tests | Know the application |
 | `spectrifex-ffmpeg-sys` | The raw FFmpeg API | `bindings.rs`, generated with `tools/gen_bindings.ps1` and committed, so building needs no clang | Only `spectrifex-platform` may depend on it. The guards do not apply the line limit or the `unsafe` rule to `bindings.rs` |
 | `spectrifex-app` | The **when** | The services and the commands (`Command`), against ports only; tested with fakes | Windows, the platform |
-| `spectrifex-ui` | The **look** | Turns the model into what is drawn, and clicks into actions | The system |
+| `spectrifex-ui` | The **look** | Turns the model into a draw list of fexarium-kit, and clicks into actions | The system |
 | `spectrifex` (binary) | The **composition root** | Creates the real adapters, hands them to `app`, prints or draws | Logic |
 
 ```
@@ -48,7 +48,7 @@ The arrows only go down. `app` and `platform` do not see each other.
 - [x] FFmpeg pinned (`tools/ffmpeg.lock`), its bindings and a probe that lists the tracks of a file (`examples/probe_open.rs`).
 - [x] Probes for decoding on the GPU and presenting (`examples/probe_hwdecode.rs`, `examples/probe_present.rs`).
 - [x] Install contract (`fexarium.json`, its guard, the zip of a release and its check) and `--version`.
-- [x] The domain of the player: time and tracks, states, frame sync, fitting the picture, colours, shortcuts, speed, written time, volume, draw list, texts and the ports, with their fakes in `spectrifex-app`.
+- [x] The domain of the player: time and tracks, states, frame sync, fitting the picture, colours, shortcuts, speed, written time, volume, texts and the ports, with their fakes in `spectrifex-app`.
 - [x] The playback service and `Core` (with its `Rig`), the console commands, and settings and log in the data folder.
 - [x] The engine: FFmpeg demux and decoding (D3D11VA with a software fallback), WASAPI audio, exact seeking and frame sync.
-- [x] The window: a present thread on a flip model swapchain, our own title bar and control card, keys, drag and drop and the open dialog.
+- [x] The window: a present thread on a flip model swapchain, a title bar and control card drawn with fexarium-kit, keys, drag and drop and the open dialog.

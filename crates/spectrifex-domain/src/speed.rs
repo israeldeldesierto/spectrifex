@@ -27,6 +27,12 @@ impl Speed {
         Self((self.0 + 1).min(SPEEDS.len() - 1))
     }
 
+    /// The one a press of the speed button goes to: the next, and after the
+    /// fastest the slowest.
+    pub fn cycled(self) -> Self {
+        Self((self.0 + 1) % SPEEDS.len())
+    }
+
     /// The next slower one; the slowest stays.
     pub fn prev(self) -> Self {
         Self(self.0.saturating_sub(1))
@@ -64,6 +70,13 @@ mod tests {
         assert_eq!((slowest.value(), fastest.value()), (0.25, 2.0));
         assert_eq!(Speed::NORMAL.next().value(), 1.25);
         assert_eq!(Speed::NORMAL.prev().value(), 0.75);
+    }
+
+    #[test]
+    fn the_button_goes_round_the_list() {
+        let fastest = Speed::all().last().unwrap();
+        assert_eq!(fastest.cycled().value(), 0.25);
+        assert_eq!(Speed::NORMAL.cycled().value(), 1.25);
     }
 
     #[test]

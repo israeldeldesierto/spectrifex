@@ -3,6 +3,8 @@
 //! See `ARCHITECTURE.md`.
 
 mod os;
+#[cfg(all(test, windows))]
+mod tests;
 #[cfg(windows)]
 mod window;
 

@@ -1,20 +1,26 @@
 //! The look of Spectrifex: what the window shows and what a click means, from
-//! the model alone. It only builds data (`DrawList`, `Action`); the platform
-//! paints it.
+//! the model alone. It builds data with fexarium-kit; the platform paints it.
 
 #![forbid(unsafe_code)]
 
-pub mod card;
-pub mod frame;
+mod empty;
+mod fault;
+mod header;
 pub mod icons;
 pub mod input;
 pub mod layout;
+mod logo;
 pub mod pointer;
-pub mod theme;
-pub mod titlebar;
+pub mod scene;
+mod seek_bar;
+mod speed;
+mod transport;
+mod volume;
 
 #[cfg(test)]
 mod tests;
+
+pub use fx_ui::draw::{DrawList, Measure, Rgba};
 
 /// The icon font (Lucide, cut down to the icons used): the program hands it to
 /// the platform, which keeps it private and never installs it.

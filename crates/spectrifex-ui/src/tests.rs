@@ -1,16 +1,20 @@
-//! The card, the states and the clicks, as the plan asks for them.
+//! The window and its clicks, at the sizes and scales the plan asks for.
 
+use fx_draw::testing::FakeMeasure;
+use fx_ui::draw::Rect;
+use fx_ui::shell::Edge;
 use spectrifex_domain::action::{Action, SeekTarget};
-use spectrifex_domain::draw::{Draw, DrawList};
-use spectrifex_domain::layout::{PixelSize, Rect};
+use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::model::{Model, View};
 use spectrifex_domain::speed::Speed;
+use spectrifex_domain::texts;
 
-use crate::frame::draw;
-use crate::input::{drag, press, wheel};
-use crate::layout::Layout;
+use crate::input::{Hit, action, drag, hit, wheel};
 use crate::pointer::Pointer;
-use crate::{icons, theme};
+use crate::scene::{Input, Scene, Target};
+
+const WIDTHS: [u32; 3] = [480, 800, 1280];
+const SCALES: [f32; 2] = [1.0, 1.5];
 
 fn playing() -> Model {
     Model {
@@ -29,289 +33,198 @@ fn playing() -> Model {
     }
 }
 
-fn layout(width: u32) -> Layout {
-    Layout::new(
-        PixelSize {
-            width,
-            height: 1024,
+fn scene_of(model: &Model, (width, scale): (u32, f32), pointer: &Pointer) -> Scene {
+    let px = |logical: u32| (logical as f32 * scale).round() as u32;
+    let mut scene = Scene::default();
+    let input = Input {
+        model,
+        window: PixelSize {
+            width: px(width),
+            height: px(600),
         },
-        1.0,
-        false,
-    )
+        scale,
+        pointer,
+        maximized: false,
+    };
+    scene.rebuild(&input, &FakeMeasure);
+    scene
+}
+
+fn sizes() -> impl Iterator<Item = (u32, f32)> {
+    WIDTHS
+        .into_iter()
+        .flat_map(|width| SCALES.map(|scale| (width, scale)))
 }
 
 fn middle(area: Rect) -> (i32, i32) {
-    (
-        area.x + area.width as i32 / 2,
-        area.y + area.height as i32 / 2,
-    )
+    (area.x + area.w / 2, area.y + area.h / 2)
 }
 
-fn nothing() -> Pointer {
-    Pointer::default()
-}
-
-fn icons_of(list: &DrawList) -> Vec<char> {
-    list.iter()
-        .filter_map(|d| match d {
-            Draw::Icon { glyph, .. } => Some(*glyph),
-            _ => None,
-        })
-        .collect()
-}
-
-fn texts_of(list: &DrawList) -> Vec<String> {
-    list.iter()
-        .filter_map(|d| match d {
-            Draw::Text { text, .. } => Some(text.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
-#[test]
-fn the_thumb_is_where_the_progress_says() {
-    let layout = layout(1280);
-    let list = draw(&playing(), &layout, &nothing(), false);
-    let expected = layout.bar.x + (f64::from(layout.bar.width) * 0.4).round() as i32;
-    let thumb = list
-        .iter()
-        .find_map(|d| match d {
-            Draw::Circle { area, color } if *color == theme::THUMB => Some(*area),
-            _ => None,
-        })
-        .expect("a thumb");
-    assert_eq!(thumb.x + thumb.width as i32 / 2, expected);
-    assert_eq!(thumb.width, 14);
-}
-
-#[test]
-fn a_click_on_the_bar_seeks_to_that_fraction() {
-    let layout = layout(1280);
-    let model = playing();
-    let y = layout.bar.y + 4;
-    let at = |x| press(&model, &layout, (x, y));
-    assert_eq!(
-        at(layout.bar.x),
-        Some(Action::Seek(SeekTarget::Fraction(0.0)))
-    );
-    let half = layout.bar.x + layout.bar.width as i32 / 2;
-    assert_eq!(at(half), Some(Action::Seek(SeekTarget::Fraction(0.5))));
-    assert_eq!(
-        drag(&model, &layout, (layout.bar.x + 100000, y)),
-        None,
-        "off the card is not on the bar"
-    );
-    let far = layout.bar.x + layout.bar.width as i32 - 1;
-    let Some(Action::Seek(SeekTarget::Fraction(f))) = at(far) else {
-        panic!("a seek")
-    };
-    assert!(f > 0.99 && f <= 1.0);
-}
-
-#[test]
-fn the_bar_answers_a_little_above_and_below_what_is_drawn() {
-    let layout = layout(1280);
-    let model = playing();
-    let x = layout.bar.x + 50;
-    assert!(press(&model, &layout, (x, layout.bar.y - 8)).is_some());
-    assert!(press(&model, &layout, (x, layout.bar.y + 8 + 8)).is_some());
-}
-
-#[test]
-fn each_button_asks_for_its_own_action() {
-    let layout = layout(1280);
-    let model = playing();
-    let click = |area| press(&model, &layout, middle(area));
-    assert_eq!(click(layout.play), Some(Action::TogglePlay));
-    assert_eq!(click(layout.back), Some(Action::SeekRelative(-5000)));
-    assert_eq!(click(layout.forward), Some(Action::SeekRelative(5000)));
-    assert_eq!(click(layout.volume_icon), Some(Action::ToggleMute));
-    assert_eq!(click(layout.full_screen), Some(Action::ToggleFullScreen));
-    assert_eq!(
-        click(layout.speed.expect("speed")),
-        Some(Action::SpeedStep(1))
-    );
-}
-
-#[test]
-fn the_volume_bar_sets_the_volume_by_how_far_the_change_is() {
-    let layout = layout(1280);
-    let model = playing();
-    let bar = layout.volume_bar.expect("volume");
-    let y = bar.y + 2;
-    let half = press(&model, &layout, (bar.x + bar.width as i32 / 2, y));
-    assert_eq!(half, Some(Action::VolumeDelta(50 - 70)));
-    assert_eq!(
-        press(&model, &layout, (bar.x + bar.width as i32, y)),
-        Some(Action::VolumeDelta(100 - 70))
-    );
-    assert_eq!(
-        drag(&model, &layout, (bar.x, y)),
-        Some(Action::VolumeDelta(-70))
-    );
-}
-
-#[test]
-fn the_wheel_moves_the_volume_five_points_a_notch() {
-    assert_eq!(wheel(1), Action::VolumeDelta(5));
-    assert_eq!(wheel(-3), Action::VolumeDelta(-5));
-}
-
-#[test]
-fn nothing_on_the_card_answers_when_it_is_hidden() {
-    let layout = layout(1280);
-    let model = Model {
-        controls_visible: false,
-        ..playing()
-    };
-    assert_eq!(press(&model, &layout, middle(layout.play)), None);
-    assert!(icons_of(&draw(&model, &layout, &nothing(), false)).contains(&icons::CLOSE));
-    assert!(!icons_of(&draw(&model, &layout, &nothing(), false)).contains(&icons::PLAY));
-}
-
-#[test]
-fn the_play_button_shows_pause_while_playing_and_play_when_paused() {
-    let layout = layout(1280);
-    let shown = |model: &Model| icons_of(&draw(model, &layout, &nothing(), false));
-    assert!(shown(&playing()).contains(&icons::PAUSE));
-    let paused = Model {
-        playing: false,
-        ..playing()
-    };
-    assert!(shown(&paused).contains(&icons::PLAY));
-    assert!(!shown(&paused).contains(&icons::PAUSE));
-}
-
-#[test]
-fn the_volume_icon_follows_how_loud_it_is() {
-    let layout = layout(1280);
-    let shown = |volume, muted| {
-        let model = Model {
-            volume,
-            muted,
-            ..playing()
-        };
-        icons_of(&draw(&model, &layout, &nothing(), false))
-    };
-    assert!(shown(80, false).contains(&icons::VOLUME_HIGH));
-    assert!(shown(50, false).contains(&icons::VOLUME_LOW));
-    assert!(shown(0, false).contains(&icons::VOLUME_MUTED));
-    assert!(shown(80, true).contains(&icons::VOLUME_MUTED));
-}
-
-#[test]
-fn the_card_shows_the_position_the_duration_and_the_speed() {
-    let layout = layout(1280);
-    let texts = texts_of(&draw(&playing(), &layout, &nothing(), false));
-    for wanted in ["00:12:45", "/ 00:32:10", "1.0x", "SPECTRIFEX"] {
-        assert!(texts.iter().any(|t| t == wanted), "{wanted} in {texts:?}");
+/// What a press in the middle of `area` asks for.
+fn pressed(scene: &Scene, model: &Model, area: Rect) -> Option<Action> {
+    let point = middle(area);
+    match hit(scene, point, false) {
+        Hit::Control(target) => action(scene, model, target, point),
+        _ => None,
     }
 }
 
 #[test]
-fn a_narrow_window_has_no_speed_to_click_and_no_volume_bar_to_draw() {
-    let layout = layout(480);
+fn every_button_asks_for_its_action() {
     let model = playing();
-    assert!(!texts_of(&draw(&model, &layout, &nothing(), false)).contains(&"1.0x".to_string()));
-    let (x, y) = middle(layout.volume_icon);
-    assert_eq!(
-        press(&model, &layout, (x + 24, y)),
-        None,
-        "no volume bar there"
-    );
-    assert_eq!(
-        press(&model, &layout, middle(layout.volume_icon)),
-        Some(Action::ToggleMute)
-    );
+    for size in sizes() {
+        let scene = scene_of(&model, size, &Pointer::default());
+        let layout = scene.layout;
+        for (area, expected) in [
+            (layout.play, Action::TogglePlay),
+            (layout.back, Action::SeekRelative(-5_000)),
+            (layout.forward, Action::SeekRelative(5_000)),
+            (layout.mute, Action::ToggleMute),
+            (layout.full_screen, Action::ToggleFullScreen),
+        ] {
+            assert_eq!(pressed(&scene, &model, area), Some(expected), "{size:?}");
+        }
+    }
 }
 
 #[test]
-fn without_a_file_the_window_says_how_to_open_one() {
-    let layout = layout(1280);
-    let model = Model::default();
-    let list = draw(&model, &layout, &nothing(), false);
-    assert!(texts_of(&list).contains(&"Arrastra un vídeo aquí o pulsa Ctrl+O".to_string()));
-    assert!(!icons_of(&list).contains(&icons::PLAY), "no card");
-    assert_eq!(press(&model, &layout, middle(layout.play)), None);
-}
-
-#[test]
-fn a_file_dragged_over_gets_a_frame_in_the_accent_colour() {
-    let layout = layout(1280);
-    let model = Model::default();
-    let framed = |file_over| {
-        let pointer = Pointer {
-            file_over,
-            ..Pointer::default()
+fn a_press_on_the_bar_seeks_to_the_point_under_it() {
+    let model = playing();
+    for size in sizes() {
+        let scene = scene_of(&model, size, &Pointer::default());
+        let asked = pressed(&scene, &model, scene.layout.seek);
+        let Some(Action::Seek(SeekTarget::Fraction(part))) = asked else {
+            panic!("{size:?}: {asked:?}");
         };
-        draw(&model, &layout, &pointer, false)
-            .iter()
-            .any(|d| matches!(d, Draw::RoundedRect { color, .. } if *color == theme::ACCENT))
-    };
-    assert!(framed(true));
-    assert!(!framed(false));
+        assert!((part - 0.5).abs() < 0.01, "{size:?}: {part}");
+        let far = drag(&scene, &model, Target::Seek, (9_000, 0));
+        assert_eq!(far, Some(Action::Seek(SeekTarget::Fraction(1.0))));
+    }
 }
 
 #[test]
-fn a_file_that_cannot_be_opened_shows_what_and_why() {
-    let layout = layout(1280);
+fn a_wide_window_has_the_speed_and_the_volume_bar_and_a_narrow_one_does_not() {
+    let model = playing();
+    for size @ (width, _) in sizes() {
+        let scene = scene_of(&model, size, &Pointer::default());
+        let (speed, volume) = (scene.layout.speed, scene.layout.volume);
+        if width < 640 {
+            assert!(speed.is_empty() && volume.is_empty(), "{size:?}");
+            continue;
+        }
+        let next = Speed::NORMAL.cycled();
+        assert_eq!(pressed(&scene, &model, speed), Some(Action::SetSpeed(next)));
+        let level = drag(&scene, &model, Target::Volume, (scene.volume_track.x, 0));
+        assert_eq!(level, Some(Action::VolumeDelta(-70)), "{size:?}");
+    }
+}
+
+#[test]
+fn the_controls_do_not_overlap() {
+    for size in sizes() {
+        let layout = scene_of(&playing(), size, &Pointer::default()).layout;
+        let row = [
+            layout.time,
+            layout.back,
+            layout.play,
+            layout.forward,
+            layout.speed,
+            layout.mute,
+            layout.volume,
+            layout.full_screen,
+        ];
+        let shown: Vec<Rect> = row.into_iter().filter(|area| !area.is_empty()).collect();
+        for pair in shown.windows(2) {
+            let [a, b] = pair else { continue };
+            assert!(a.right() <= b.x, "{size:?}: {a:?} {b:?}");
+        }
+    }
+}
+
+#[test]
+fn the_window_buttons_and_the_bar_are_the_windows() {
+    let model = playing();
+    for size in sizes() {
+        let scene = scene_of(&model, size, &Pointer::default());
+        let [minimize, maximize, close] = scene.layout.slots.buttons;
+        for (area, target) in [
+            (minimize, Target::Minimize),
+            (maximize, Target::Maximize),
+            (close, Target::Close),
+        ] {
+            assert_eq!(hit(&scene, middle(area), false), Hit::Control(target));
+        }
+        let header = scene.layout.slots.header;
+        let caption = (header.w / 2, header.y + header.h / 2);
+        assert_eq!(hit(&scene, caption, false), Hit::Caption, "{size:?}");
+    }
+}
+
+#[test]
+fn a_maximized_window_has_no_edges_to_resize() {
+    let scene = scene_of(&playing(), (1280, 1.0), &Pointer::default());
+    assert_eq!(hit(&scene, (0, 300), false), Hit::Resize(Edge::Left));
+    assert_eq!(hit(&scene, (0, 300), true), Hit::Nothing);
+}
+
+#[test]
+fn full_screen_has_no_header_and_the_video_takes_the_window() {
     let model = Model {
+        full_screen: true,
+        ..playing()
+    };
+    let scene = scene_of(&model, (1280, 1.0), &Pointer::default());
+    assert!(scene.layout.slots.header.is_empty());
+    assert_eq!(scene.layout.video().height, 600);
+    assert_eq!(hit(&scene, (0, 0), false), Hit::Nothing);
+}
+
+#[test]
+fn without_the_card_nothing_on_it_answers() {
+    let model = Model {
+        controls_visible: false,
+        ..playing()
+    };
+    let scene = scene_of(&model, (1280, 1.0), &Pointer::default());
+    let play = scene.layout.play;
+    assert_eq!(hit(&scene, middle(play), false), Hit::Nothing);
+    assert!(scene.seek_track.is_empty());
+}
+
+#[test]
+fn an_empty_window_says_how_to_open_a_file_and_an_error_says_why() {
+    let empty = scene_of(&Model::default(), (800, 1.0), &Pointer::default());
+    assert!(empty.frame.list.find_text(texts::DROP_HINT).is_some());
+    let broken = Model {
         view: View::Error {
-            title: "No se puede abrir x.mkv".into(),
+            title: "No se puede abrir a.mkv".into(),
             reason: "El archivo está dañado".into(),
         },
         ..Model::default()
     };
-    let texts = texts_of(&draw(&model, &layout, &nothing(), false));
-    assert!(texts.contains(&"No se puede abrir x.mkv".to_string()));
-    assert!(texts.contains(&"El archivo está dañado".to_string()));
+    let scene = scene_of(&broken, (800, 1.0), &Pointer::default());
+    let said: Vec<&str> = scene.frame.list.texts().map(|text| text.1).collect();
+    assert!(said.contains(&"El archivo está dañado"), "{said:?}");
 }
 
 #[test]
-fn over_the_bar_a_label_says_the_time_of_that_point() {
-    let layout = layout(1280);
-    let half = layout.bar.x + layout.bar.width as i32 / 2;
-    let pointer = Pointer::at(half, layout.bar.y + 4);
-    let texts = texts_of(&draw(&playing(), &layout, &pointer, false));
-    assert!(texts.iter().any(|t| t.starts_with("00:16:05")), "{texts:?}");
-    let away = Pointer::at(half, layout.bar.y - 200);
-    let texts = texts_of(&draw(&playing(), &layout, &away, false));
-    assert!(!texts.iter().any(|t| t.starts_with("00:16")));
+fn the_time_under_the_pointer_is_named_over_the_bar() {
+    let model = playing();
+    let quiet = scene_of(&model, (1280, 1.0), &Pointer::default());
+    let (x, y) = middle(quiet.layout.seek);
+    let scene = scene_of(&model, (1280, 1.0), &Pointer::at(x, y));
+    assert!(scene.frame.list.find_text("00:16:05").is_some());
 }
 
 #[test]
-fn the_title_bar_is_not_drawn_in_full_screen() {
-    let full = Layout::new(
-        PixelSize {
-            width: 1280,
-            height: 1024,
-        },
-        1.0,
-        true,
-    );
-    let list = draw(&playing(), &full, &nothing(), false);
-    assert!(!texts_of(&list).contains(&"SPECTRIFEX".to_string()));
-    assert!(!icons_of(&list).contains(&icons::CLOSE));
+fn the_wheel_turns_the_volume() {
+    assert_eq!(wheel(3), Action::VolumeDelta(5));
+    assert_eq!(wheel(-1), Action::VolumeDelta(-5));
 }
 
 #[test]
-fn the_close_button_turns_red_under_the_pointer_and_a_maximized_window_offers_restore() {
-    let layout = layout(1280);
-    let pointer = Pointer::at(1270, 20);
-    let list = draw(&playing(), &layout, &pointer, true);
-    assert!(
-        list.iter()
-            .any(|d| matches!(d, Draw::RoundedRect { color, .. } if *color == theme::CLOSE_HOVER))
-    );
-    assert!(icons_of(&list).contains(&icons::RESTORE));
-    assert!(!icons_of(&list).contains(&icons::MAXIMIZE));
-}
-
-#[test]
-fn the_same_model_and_pointer_give_the_same_list() {
-    let layout = layout(1280);
-    let a = draw(&playing(), &layout, &Pointer::at(300, 900), false);
-    let b = draw(&playing(), &layout, &Pointer::at(300, 900), false);
-    assert_eq!(a, b);
+fn the_interface_writes_no_colour_of_its_own() {
+    let sources = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let found = fx_ui::tokens::guard::only_tokens_in(&sources, &[]);
+    assert!(found.is_empty(), "{found:?}");
 }

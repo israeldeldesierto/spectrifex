@@ -1,70 +1,75 @@
-//! What a click on the card means. The title bar is the window's, so the
-//! program answers for it (`titlebar::hit`).
+//! What a point of the window is and what pressing it asks for.
 
+use fx_ui::arena::value_at;
+use fx_ui::draw::hit_at;
+pub use fx_ui::shell::Edge;
+use fx_ui::shell::{Zone, hit_zone};
 use spectrifex_domain::action::{Action, SeekTarget};
-use spectrifex_domain::model::{Model, View};
+use spectrifex_domain::model::Model;
 
-use crate::card::fraction_at;
-use crate::layout::{Layout, contains};
+use crate::scene::{Scene, Target};
 
 /// How far each of the seek buttons goes, in milliseconds.
 pub const SKIP_MS: i64 = 5_000;
 /// How much one notch of the wheel changes the volume.
 pub const WHEEL_STEP: i32 = 5;
 
-/// Whether the card is there to be clicked.
-pub fn card_shown(model: &Model) -> bool {
-    model.view == View::Video && model.controls_visible
+/// What is under a point of the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hit {
+    /// An edge or corner to resize from.
+    Resize(Edge),
+    /// The bar: drag to move, double click to maximize.
+    Caption,
+    Control(Target),
+    /// The picture or the background.
+    Nothing,
 }
 
-/// What pressing the left button at `point` asks for.
-pub fn press(model: &Model, layout: &Layout, point: (i32, i32)) -> Option<Action> {
-    if !card_shown(model) || !contains(layout.card, point) {
-        return None;
+/// A maximized or full screen window has no edges to resize from.
+pub fn hit(scene: &Scene, (x, y): (i32, i32), maximized: bool) -> Hit {
+    if let Some(target) = hit_at(&scene.frame.hits, x, y) {
+        return Hit::Control(target);
     }
-    if let Some(action) = drag(model, layout, point) {
-        return Some(action);
-    }
-    let at = |area| contains(area, point);
-    if at(layout.play) {
-        Some(Action::TogglePlay)
-    } else if at(layout.back) {
-        Some(Action::SeekRelative(-SKIP_MS))
-    } else if at(layout.forward) {
-        Some(Action::SeekRelative(SKIP_MS))
-    } else if layout.speed.is_some_and(at) {
-        Some(Action::SpeedStep(1))
-    } else if at(layout.volume_icon) {
-        Some(Action::ToggleMute)
-    } else if at(layout.full_screen) {
-        Some(Action::ToggleFullScreen)
-    } else {
-        None
+    let slots = &scene.layout.slots;
+    let fixed = maximized || slots.header.is_empty();
+    match hit_zone(slots, x, y) {
+        Zone::Resize(edge) if !fixed => Hit::Resize(edge),
+        _ if slots.header.contains(x, y) => Hit::Caption,
+        _ => Hit::Nothing,
     }
 }
 
-/// What holding the button down and moving to `point` asks for: only the two
-/// bars follow the pointer.
-pub fn drag(model: &Model, layout: &Layout, point: (i32, i32)) -> Option<Action> {
-    if !card_shown(model) {
-        return None;
+/// What pressing `target` at `point` asks of the player. The window buttons are
+/// the window's own.
+pub fn action(scene: &Scene, model: &Model, target: Target, point: (i32, i32)) -> Option<Action> {
+    match target {
+        Target::Play => Some(Action::TogglePlay),
+        Target::Back => Some(Action::SeekRelative(-SKIP_MS)),
+        Target::Forward => Some(Action::SeekRelative(SKIP_MS)),
+        Target::Speed => Some(Action::SetSpeed(model.speed.cycled())),
+        Target::Mute => Some(Action::ToggleMute),
+        Target::FullScreen => Some(Action::ToggleFullScreen),
+        Target::Seek | Target::Volume => drag(scene, model, target, point),
+        Target::Minimize | Target::Maximize | Target::Close | Target::Panel => None,
     }
-    if contains(layout.bar_reach, point) {
-        return Some(Action::Seek(SeekTarget::Fraction(fraction_at(
-            layout, point.0,
-        ))));
+}
+
+/// What holding the button down on `target` and moving to `point` asks for:
+/// only the two bars follow the pointer.
+pub fn drag(scene: &Scene, model: &Model, target: Target, point: (i32, i32)) -> Option<Action> {
+    let (x, _) = point;
+    match target {
+        Target::Seek => {
+            let part = f64::from(value_at(scene.seek_track, x));
+            Some(Action::Seek(SeekTarget::Fraction(part)))
+        }
+        Target::Volume => {
+            let level = (value_at(scene.volume_track, x) * 100.0).round() as i32;
+            Some(Action::VolumeDelta(level - model.volume))
+        }
+        _ => None,
     }
-    let bar = layout.volume_bar?;
-    let reach = spectrifex_domain::layout::Rect {
-        x: bar.x - bar.height as i32,
-        y: bar.y - bar.height as i32 * 2,
-        width: bar.width + 2 * bar.height,
-        height: bar.height * 5,
-    };
-    contains(reach, point).then(|| {
-        let level = (f64::from(point.0 - bar.x) / f64::from(bar.width) * 100.0).round() as i32;
-        Action::VolumeDelta(level.clamp(0, 100) - model.volume)
-    })
 }
 
 /// One notch of the wheel: up is louder.

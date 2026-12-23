@@ -12,7 +12,9 @@ that every icon has its glyph in the cut font. The letters are the system's,
 so there is nothing else to cut.
 """
 
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -32,8 +34,33 @@ def icon_codepoints() -> set[int]:
     return found
 
 
+def kit_icons() -> set[int]:
+    """The icons fexarium-kit draws by itself, read from the copy cargo uses."""
+    metadata = subprocess.run(
+        ["cargo", "metadata", "--format-version", "1"], cwd=ROOT, capture_output=True, check=True
+    )
+    assets = next(p for p in json.loads(metadata.stdout)["packages"] if p["name"] == "fx-assets")
+    source = Path(assets["manifest_path"]).parent / "src" / "icons.rs"
+    codes = re.finditer(r"\x5cu\{(e[0-9a-fA-F]{3})\}", source.read_text(encoding="utf-8"))
+    return {int(match.group(1), 16) for match in codes}
+
+
+def keep_places(font: TTFont) -> None:
+    """Makes each left bearing say where its outline starts.
+
+    The full font writes zero for all of them and, once it is saved again, a
+    renderer would push every icon to the left edge of its square.
+    """
+    glyf, metrics = font["glyf"], font["hmtx"]
+    for name in font.getGlyphOrder():
+        glyph = glyf[name]
+        glyph.recalcBounds(glyf)
+        advance, _ = metrics[name]
+        metrics[name] = (advance, getattr(glyph, "xMin", 0))
+
+
 def main() -> int:
-    unicodes = icon_codepoints()
+    unicodes = icon_codepoints() | kit_icons()
     if not unicodes:
         print("no icon found in the sources", file=sys.stderr)
         return 1
@@ -52,6 +79,7 @@ def main() -> int:
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=sorted(unicodes))
     subsetter.subset(font)
+    keep_places(font)
     target = FONTS / "lucide.ttf"
     subset.save_font(font, str(target), options)
     font.close()

@@ -1,7 +1,46 @@
 //! Which parts of the window the overlay covers: the card and the title bar,
 //! and little else. Only those are put over the video each frame.
 
+use fx_ui::draw::{Draw, DrawList};
 use spectrifex_domain::layout::Rect;
+
+/// Where each thing of the list is.
+pub fn areas(list: &DrawList) -> Vec<Rect> {
+    list.items().map(|item| area_of(list, item)).collect()
+}
+
+fn area_of(list: &DrawList, item: &Draw) -> Rect {
+    match *item {
+        Draw::Fill { area, .. }
+        | Draw::Text { area, .. }
+        | Draw::Icon { area, .. }
+        | Draw::Disc { area, .. } => Rect {
+            x: area.x,
+            y: area.y,
+            width: area.w.max(0) as u32,
+            height: area.h.max(0) as u32,
+        },
+        Draw::Shape { span, .. } => around(list.shape_points(span)),
+    }
+}
+
+/// The whole pixels that hold a polygon.
+fn around(points: &[[f32; 2]]) -> Rect {
+    let (low, high) = points.iter().fold(
+        ([f32::MAX; 2], [f32::MIN; 2]),
+        |([left, top], [right, bottom]), &[x, y]| {
+            ([left.min(x), top.min(y)], [right.max(x), bottom.max(y)])
+        },
+    );
+    let [left, top] = low.map(f32::floor);
+    let [right, bottom] = high.map(f32::ceil);
+    Rect {
+        x: left as i32,
+        y: top as i32,
+        width: (right - left).max(0.0) as u32,
+        height: (bottom - top).max(0.0) as u32,
+    }
+}
 
 fn right(r: &Rect) -> i64 {
     i64::from(r.x) + i64::from(r.width)
@@ -34,8 +73,10 @@ fn union(a: &Rect, b: &Rect) -> Rect {
 /// `size`: those that overlap are joined, so each pixel is put over the video
 /// once. Empty ones are left out.
 pub fn merge(areas: &[Rect], size: (u32, u32)) -> Vec<Rect> {
+    // MUT: the rectangles are joined in place.
     let mut merged: Vec<Rect> = Vec::new();
     for area in areas.iter().filter_map(|a| clip(a, size)) {
+        // MUT: the rectangles are joined in place.
         let mut joined = area;
         // Absorbing one can make it touch another that was apart before.
         while let Some(at) = merged.iter().position(|m| overlap(m, &joined)) {
@@ -72,6 +113,15 @@ mod tests {
             width,
             height,
         }
+    }
+
+    #[test]
+    fn every_thing_of_the_list_has_its_area_and_a_polygon_its_whole_pixels() {
+        let mut list = DrawList::default();
+        let colour = fx_ui::draw::Rgba::default();
+        list.fill(fx_ui::draw::Rect::new(1, 2, 3, 4), colour);
+        list.shape(&[[10.5, 20.0], [14.2, 20.0], [12.0, 25.5]], colour);
+        assert_eq!(areas(&list), [rect(1, 2, 3, 4), rect(10, 20, 5, 6)]);
     }
 
     #[test]
