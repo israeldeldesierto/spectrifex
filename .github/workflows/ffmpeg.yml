@@ -1,0 +1,25 @@
+name: FFmpeg
+
+# The trimmed FFmpeg the program ships, built from source (tools/build_ffmpeg.sh).
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/ffmpeg-slim]
+    paths: [tools/build_ffmpeg.sh, .github/workflows/ffmpeg.yml]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 libz-mingw-w64-dev nasm meson ninja-build pkg-config
+      - name: Build
+        run: bash tools/build_ffmpeg.sh ffmpeg-slim
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-slim
+          path: ffmpeg-slim
+          if-no-files-found: error
