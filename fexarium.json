@@ -3,7 +3,7 @@
   "id": "spectrifex",
   "name": "Spectrifex",
   "description": "El reproductor de vídeo de la familia Fexarium",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "repository": "israeldeldesierto/spectrifex",
   "license": "MIT",
   "targets": {
