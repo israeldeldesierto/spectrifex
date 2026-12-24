@@ -27,6 +27,11 @@ fn main() {
     let vendor = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vendor/ffmpeg");
     let out = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
     println!("cargo:rerun-if-changed=build.rs");
+    // Another build of FFmpeg: its DLLs have to be copied again.
+    println!(
+        "cargo:rerun-if-changed={}",
+        vendor.join("installed.sha256").display()
+    );
     // Searched first, so these win over the ones FFmpeg ships: only they can be
     // loaded late.
     let made = vendor.join("implib");

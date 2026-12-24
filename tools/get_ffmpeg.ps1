@@ -1,28 +1,34 @@
 # Puts the FFmpeg build named in tools/ffmpeg.lock into vendor/ffmpeg: downloads it,
 # checks its SHA-256 and unpacks it, and makes the import libraries the program
 # links with. Does nothing that is already done.
-# Usage: powershell -File tools/get_ffmpeg.ps1
+# Usage: powershell -File tools/get_ffmpeg.ps1 [-Tools]
+#   -Tools  the full build of tools/ffmpeg-tools.lock instead, into vendor/ffmpeg-tools:
+#           its ffmpeg.exe makes the test clips and the reference colours; never shipped
+param([switch]$Tools)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar makes the download many times slower
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $repo = Split-Path $PSScriptRoot -Parent
 $vendor = Join-Path $repo 'vendor'
-$target = Join-Path $vendor 'ffmpeg'
+$build = 'ffmpeg'
+if ($Tools) { $build = 'ffmpeg-tools' }
+$target = Join-Path $vendor $build
 # Written last, so a half unpacked folder never counts as installed.
 $marker = Join-Path $target 'installed.sha256'
 
 $lock = @{}
-foreach ($line in Get-Content (Join-Path $PSScriptRoot 'ffmpeg.lock')) {
+foreach ($line in Get-Content (Join-Path $PSScriptRoot "$build.lock")) {
     $key, $value = $line.Split('=', 2)
     if ($value) { $lock[$key.Trim()] = $value.Trim() }
 }
-if (-not $lock['url'] -or -not $lock['sha256']) { throw 'tools/ffmpeg.lock needs url= and sha256=' }
+if (-not $lock['url'] -or -not $lock['sha256']) { throw "tools/$build.lock needs url= and sha256=" }
 
 # The import libraries that come with FFmpeg are of the MinGW kind, which the
 # Microsoft linker cannot load late (/DELAYLOAD): others are made from the .def
 # files with its lib.exe.
 function New-ImportLibraries {
+    if ($Tools) { return }
     $made = Join-Path $target 'implib'
     if (Test-Path (Join-Path $made 'avfilter.lib')) { return }
     $where = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -44,7 +50,7 @@ if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $lock['sha25
     exit 0
 }
 if (Test-Path $target) {
-    throw "$target exists and is not the build of tools/ffmpeg.lock: delete it and run this again"
+    throw "$target exists and is not the build of tools/$build.lock: delete it and run this again"
 }
 
 # A new, empty folder for what comes from the network.

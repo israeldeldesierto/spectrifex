@@ -45,7 +45,7 @@ The arrows only go down. `app` and `platform` do not see each other.
 ## Status
 
 - [x] Skeleton, guards, log, and reading the command line.
-- [x] FFmpeg pinned (`tools/ffmpeg.lock`), its bindings and a probe that lists the tracks of a file (`examples/probe_open.rs`).
+- [x] FFmpeg pinned (`tools/ffmpeg.lock`), built with only what a player needs (`tools/build_ffmpeg.sh`), its bindings and a probe that lists the tracks of a file (`examples/probe_open.rs`).
 - [x] Probes for decoding on the GPU and presenting (`examples/probe_hwdecode.rs`, `examples/probe_present.rs`).
 - [x] `register` and `unregister`: Spectrifex offered for video files, chosen by the user in Settings.
 - [x] Install contract (`fexarium.json`, its guard, the zip of a release and its check) and `--version`.

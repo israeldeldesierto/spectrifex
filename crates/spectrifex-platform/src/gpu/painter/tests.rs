@@ -1,5 +1,5 @@
 //! The colours of the video processor against those of FFmpeg's own converter,
-//! which runs in the tool `ffmpeg.exe`, never in Spectrifex. Only here is a
+//! which runs in the tool `ffmpeg.exe` (`tools/get_ffmpeg.ps1 -Tools`), never in Spectrifex. Only here is a
 //! frame read back from the GPU.
 
 use std::path::{Path, PathBuf};
@@ -82,7 +82,7 @@ fn read_back(gpu: &Gpu, drawn: &ID3D11Texture2D, size: (u32, u32)) -> Vec<u8> {
 /// The first frame as `ffmpeg.exe` converts it, turned upright and not scaled.
 fn reference(path: &Path, color: ColorSpaceId, interlaced: Option<FieldOrder>) -> Vec<u8> {
     let ffmpeg =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vendor/ffmpeg/bin/ffmpeg.exe");
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vendor/ffmpeg-tools/bin/ffmpeg.exe");
     let (matrix, range) = match color {
         ColorSpaceId::Bt601Limited => ("bt601", "limited"),
         ColorSpaceId::Bt709Limited => ("bt709", "limited"),

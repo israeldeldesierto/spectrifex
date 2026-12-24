@@ -6,19 +6,19 @@ Spectrifex's own code is MIT (see `LICENSE`). What follows belongs to others and
 
 Spectrifex uses the [FFmpeg](https://ffmpeg.org) libraries (`avformat`, `avcodec`, `avutil`, `swresample` and `avfilter`) as **separate, unmodified DLLs**: they can be replaced with another compatible build.
 
-The build is the *LGPL shared* one of [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds). It is configured with `--enable-version3`, so its licence is the **LGPL version 3 or later** (its `LICENSE.txt` and `ffmpeg -L` say so).
+The build is Spectrifex's own (`tools/build_ffmpeg.sh`), with only what a player needs: FFmpeg's decoders and demuxers, dav1d and the filters of the playback speed. It is configured with `--enable-version3`, so its licence is the **LGPL version 3 or later** (its `LICENSE.txt`).
 
 - Exact file (also in `tools/ffmpeg.lock`):
-  https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-02-28-12-59/ffmpeg-n8.0.1-66-g27b8d1a017-win64-lgpl-shared-8.0.zip
-- SHA-256: `e7b1087c310cf8b91f5467b8ada6d7e47ce26f2777efa2317c7cc271087e5100`
+  https://github.com/israeldeldesierto/spectrifex/releases/download/ffmpeg-8.0.1-1/ffmpeg-n8.0.1-66-g27b8d1a017-spectrifex-win64-lgpl-shared.zip
+- SHA-256: `69d80d332bdc3fcdc42ba1a62b793e2a77aae80e41b4324408997b8c596e87ef`
 - FFmpeg source code (branch 8.0, commit `27b8d1a017`):
   https://github.com/FFmpeg/FFmpeg/tree/27b8d1a017de62b51c0f3a039327b5cc2d7ea13f
-- The scripts it was built with, with the versions of the libraries inside:
-  https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2026-02-28-12-59
+- The script it was built with, with the versions of the libraries inside:
+  https://github.com/israeldeldesierto/spectrifex/blob/ffmpeg-8.0.1-1/tools/build_ffmpeg.sh
 
 `crates/spectrifex-ffmpeg-sys/src/bindings.rs` is generated with bindgen from the FFmpeg headers and includes their comments.
 
-The DLLs of that build also carry other third party libraries (`ffmpeg -buildconf` lists them). Their licences and notices are in `THIRD_PARTY_FFMPEG.md`.
+The DLLs of that build also carry a few other third party libraries. Their licences and notices are in `THIRD_PARTY_FFMPEG.md`.
 
 ## dav1d: 2-clause BSD
 

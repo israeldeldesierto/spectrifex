@@ -1,4 +1,4 @@
-# Makes the test clips in bench/media with the FFmpeg of vendor/ffmpeg: a moving test
+# Makes the test clips in bench/media with the FFmpeg of vendor/ffmpeg-tools: a moving test
 # pattern (testsrc2) and a 440 Hz tone, so nobody has rights over them. The clips are
 # not in git: run this to make them again.
 #
@@ -17,8 +17,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-$ffmpeg = Join-Path (Get-Location) 'vendor\ffmpeg\bin\ffmpeg.exe'
-if (-not (Test-Path $ffmpeg)) { throw 'run tools/get_ffmpeg.ps1 first' }
+$ffmpeg = Join-Path (Get-Location) 'vendor\ffmpeg-tools\bin\ffmpeg.exe'
+if (-not (Test-Path $ffmpeg)) { throw 'run tools/get_ffmpeg.ps1 -Tools first' }
 $media = Join-Path (Get-Location) 'bench\media'
 New-Item -ItemType Directory -Force $media | Out-Null
 
