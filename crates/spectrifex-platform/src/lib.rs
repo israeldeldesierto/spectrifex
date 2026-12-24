@@ -9,6 +9,8 @@ mod clock;
 #[cfg(windows)]
 mod data_folder;
 mod ffmpeg;
+#[cfg(any(windows, test))]
+mod file_types;
 #[cfg(windows)]
 mod gpu;
 mod log_console;
@@ -26,10 +28,14 @@ mod test_folder;
 mod test_media;
 #[cfg(windows)]
 mod win;
+#[cfg(windows)]
+mod window_resize;
 
 pub use clock::SystemClock;
 #[cfg(windows)]
 pub use data_folder::data_folder;
+#[cfg(windows)]
+pub use file_types::UserFileTypes;
 #[cfg(windows)]
 pub use fx_win::{Measurer, Painter, save_png};
 pub use log_console::install_stderr_log;
@@ -39,3 +45,5 @@ pub use screen::{Card, D3dSurface, create as create_screen};
 #[cfg(windows)]
 pub use session::FfmpegOpener;
 pub use settings_file::FileSettingsStore;
+#[cfg(windows)]
+pub use window_resize::keep_window_shape;

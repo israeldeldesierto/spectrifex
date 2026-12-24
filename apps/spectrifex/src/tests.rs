@@ -8,6 +8,7 @@ use spectrifex_domain::model::{Model, View};
 use spectrifex_domain::speed::Speed;
 use spectrifex_domain::texts;
 use spectrifex_platform::{Measurer, Painter, save_png};
+use spectrifex_ui::motion::{Goal, Motion};
 use spectrifex_ui::pointer::Pointer;
 use spectrifex_ui::scene::{Input, Scene};
 use spectrifex_ui::{LUCIDE_FONT, Rgba};
@@ -67,6 +68,7 @@ fn picture(model: &Model, scale: f32, path: &std::path::Path) -> Result<(), Stri
         scale,
         pointer: &Pointer::default(),
         maximized: false,
+        motion: Motion::at(Goal::default()),
     };
     let mut scene = Scene::default();
     scene.rebuild(&input, &Measurer::new()?);

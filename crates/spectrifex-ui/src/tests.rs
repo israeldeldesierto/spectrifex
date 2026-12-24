@@ -1,5 +1,7 @@
 //! The window and its clicks, at the sizes and scales the plan asks for.
 
+use std::time::Duration;
+
 use fx_draw::testing::FakeMeasure;
 use fx_ui::draw::Rect;
 use fx_ui::shell::Edge;
@@ -10,6 +12,7 @@ use spectrifex_domain::speed::Speed;
 use spectrifex_domain::texts;
 
 use crate::input::{Hit, action, drag, hit, wheel};
+use crate::motion::{Goal, Motion};
 use crate::pointer::Pointer;
 use crate::scene::{Input, Scene, Target};
 
@@ -45,6 +48,10 @@ fn scene_of(model: &Model, (width, scale): (u32, f32), pointer: &Pointer) -> Sce
         scale,
         pointer,
         maximized: false,
+        motion: Motion::at(Goal {
+            hidden: !crate::motion::controls_shown(model),
+            ..Goal::default()
+        }),
     };
     scene.rebuild(&input, &FakeMeasure);
     scene
@@ -142,11 +149,15 @@ fn the_controls_do_not_overlap() {
 }
 
 #[test]
-fn the_window_buttons_and_the_bar_are_the_windows() {
+fn the_window_buttons_float_and_the_picture_drags_the_window() {
     let model = playing();
     for size in sizes() {
         let scene = scene_of(&model, size, &Pointer::default());
-        let [minimize, maximize, close] = scene.layout.slots.buttons;
+        let [minimize, maximize, close] = scene.layout.buttons;
+        assert_eq!(
+            (minimize.y, close.right()),
+            (0, scene.layout.slots.window.w)
+        );
         for (area, target) in [
             (minimize, Target::Minimize),
             (maximize, Target::Maximize),
@@ -154,9 +165,11 @@ fn the_window_buttons_and_the_bar_are_the_windows() {
         ] {
             assert_eq!(hit(&scene, middle(area), false), Hit::Control(target));
         }
-        let header = scene.layout.slots.header;
-        let caption = (header.w / 2, header.y + header.h / 2);
-        assert_eq!(hit(&scene, caption, false), Hit::Caption, "{size:?}");
+        let picture = (
+            scene.layout.slots.window.w / 2,
+            scene.layout.slots.window.h / 3,
+        );
+        assert_eq!(hit(&scene, picture, false), Hit::Picture, "{size:?}");
     }
 }
 
@@ -164,31 +177,44 @@ fn the_window_buttons_and_the_bar_are_the_windows() {
 fn a_maximized_window_has_no_edges_to_resize() {
     let scene = scene_of(&playing(), (1280, 1.0), &Pointer::default());
     assert_eq!(hit(&scene, (0, 300), false), Hit::Resize(Edge::Left));
-    assert_eq!(hit(&scene, (0, 300), true), Hit::Nothing);
+    assert_eq!(hit(&scene, (0, 300), true), Hit::Picture);
 }
 
 #[test]
-fn full_screen_has_no_header_and_the_video_takes_the_window() {
+fn full_screen_has_no_window_buttons() {
     let model = Model {
         full_screen: true,
         ..playing()
     };
     let scene = scene_of(&model, (1280, 1.0), &Pointer::default());
-    assert!(scene.layout.slots.header.is_empty());
-    assert_eq!(scene.layout.video().height, 600);
-    assert_eq!(hit(&scene, (0, 0), false), Hit::Nothing);
+    assert!(scene.layout.buttons.iter().all(|button| button.is_empty()));
+    assert_eq!(hit(&scene, (0, 0), false), Hit::Picture);
 }
 
 #[test]
-fn without_the_card_nothing_on_it_answers() {
+fn without_the_controls_nothing_is_drawn_or_answers() {
     let model = Model {
         controls_visible: false,
         ..playing()
     };
     let scene = scene_of(&model, (1280, 1.0), &Pointer::default());
     let play = scene.layout.play;
-    assert_eq!(hit(&scene, middle(play), false), Hit::Nothing);
+    assert_eq!(hit(&scene, middle(play), false), Hit::Picture);
     assert!(scene.seek_track.is_empty());
+    assert_eq!(scene.frame.list.items().count(), 0);
+}
+
+#[test]
+fn a_movement_takes_its_time_and_stops_at_its_goal() {
+    let goal = Goal {
+        hidden: true,
+        ..Goal::default()
+    };
+    let half = Motion::default().toward(goal, Duration::from_millis(110));
+    assert!(half.hidden() > 0.0 && !half.gone());
+    let done = half.toward(goal, Duration::from_millis(500));
+    assert!(done.gone());
+    assert_eq!(done, Motion::at(goal));
 }
 
 #[test]
@@ -230,7 +256,7 @@ fn the_interface_writes_no_colour_of_its_own() {
 }
 
 #[test]
-fn the_header_draws_the_full_logo() {
+fn the_empty_window_draws_the_full_logo() {
     let mut frame: fx_draw::Frame<()> = fx_draw::Frame::default();
     let theme = fx_ui::tokens::Theme::dark(1.0);
     crate::logo::MARK.draw(&mut frame, &theme, 0, 0, 32);

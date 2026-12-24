@@ -5,17 +5,18 @@
 
 mod empty;
 mod fault;
-mod header;
 pub mod icons;
 pub mod input;
 pub mod layout;
 mod logo;
+pub mod motion;
 pub mod pointer;
 pub mod scene;
 mod seek_bar;
 mod speed;
 mod transport;
 mod volume;
+mod window_buttons;
 
 #[cfg(test)]
 mod tests;

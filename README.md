@@ -22,6 +22,8 @@ Before every commit: `powershell -File tools/check.ps1` (format, clippy without 
 | `spectrifex [file]` | Opens the window, and the file if one is given |
 | `spectrifex probe <file> [--json]` | Writes the tracks of a file |
 | `spectrifex decode-bench <file> [--frames N] [--software]` | Decodes a file as fast as possible and reports the speed |
+| `spectrifex register` | Offers Spectrifex to open videos and opens Settings, where you choose it |
+| `spectrifex unregister` | Removes that registration |
 | `spectrifex --version` | The version |
 | `spectrifex help` | The help |
 
@@ -33,7 +35,7 @@ With the Fexarium CLI, **once it exists**:
 fexarium install spectrifex
 ```
 
-Until then, from the [Releases](https://github.com/israeldeldesierto/spectrifex/releases) page: download `spectrifex-<version>-windows-x86_64.zip`, check its hash against the `.sha256` file (`Get-FileHash <zip>`) and unzip it wherever you like. There is no installer and nothing is written to the registry. To uninstall, delete that folder; settings and log are in `%LOCALAPPDATA%\Fexarium\Spectrifex\`.
+Until then, from the [Releases](https://github.com/israeldeldesierto/spectrifex/releases) page: download `spectrifex-<version>-windows-x86_64.zip`, check its hash against the `.sha256` file (`Get-FileHash <zip>`) and unzip it wherever you like. There is no installer. Nothing is written to the registry unless you run `spectrifex register`, which writes under your user only. Run it from the folder where the program will stay. To uninstall, run `spectrifex unregister` if you registered it and delete that folder; settings and log are in `%LOCALAPPDATA%\Fexarium\Spectrifex\`.
 
 To build the zip locally: `powershell -File tools/package.ps1` and `powershell -File tools/check_install.ps1 -SkipProbe`.
 

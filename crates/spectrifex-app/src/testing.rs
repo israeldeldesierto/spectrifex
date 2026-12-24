@@ -7,10 +7,11 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use spectrifex_domain::decode_report::DecodeReport;
-use spectrifex_domain::layout::{PixelSize, Rect};
+use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::media::{DecodePath, MediaInfo, MediaTime, PlaybackStats};
 use spectrifex_domain::ports::{
-    Clock, DecodeBencher, Host, MediaOpener, MediaSession, SessionEvent, SettingsStore, Surface,
+    Clock, DecodeBencher, FileTypes, Host, MediaOpener, MediaSession, SessionEvent, SettingsStore,
+    Surface,
 };
 use spectrifex_domain::settings::Settings;
 use spectrifex_domain::speed::Speed;
@@ -74,6 +75,24 @@ impl MediaOpener for FakeOpener {
             playing_since: None,
             speed: Speed::NORMAL,
         }))
+    }
+}
+
+/// Records what it was asked.
+#[derive(Default)]
+pub struct FakeFileTypes {
+    pub asked: RefCell<Vec<&'static str>>,
+}
+
+impl FileTypes for FakeFileTypes {
+    fn register(&self) -> Result<(), String> {
+        self.asked.borrow_mut().push("register");
+        Ok(())
+    }
+
+    fn unregister(&self) -> Result<(), String> {
+        self.asked.borrow_mut().push("unregister");
+        Ok(())
     }
 }
 
@@ -182,7 +201,6 @@ impl Drop for FakeSession {
 #[derive(Debug, Clone, PartialEq)]
 pub enum SurfaceCall {
     Resize(PixelSize, f32),
-    VideoArea(Rect),
     Refresh(MediaTime),
 }
 
@@ -198,10 +216,6 @@ impl Surface for FakeSurface {
             .push(SurfaceCall::Resize(size, scale));
     }
 
-    fn set_video_area(&mut self, area: Rect) {
-        self.calls.borrow_mut().push(SurfaceCall::VideoArea(area));
-    }
-
     fn set_refresh(&mut self, period: MediaTime) {
         self.calls.borrow_mut().push(SurfaceCall::Refresh(period));
     }
@@ -213,6 +227,7 @@ pub enum HostCall {
     PickFile,
     Cursor(bool),
     Awake(bool),
+    Fit(Option<PixelSize>),
 }
 
 #[derive(Clone, Default)]
@@ -238,6 +253,10 @@ impl Host for FakeHost {
 
     fn keep_display_awake(&mut self, on: bool) {
         self.calls.borrow_mut().push(HostCall::Awake(on));
+    }
+
+    fn fit_video(&mut self, video: Option<PixelSize>) {
+        self.calls.borrow_mut().push(HostCall::Fit(video));
     }
 }
 
@@ -342,13 +361,11 @@ mod tests {
         let surface = FakeSurface::default();
         let mut handed = surface.clone();
         handed.resize(PixelSize::default(), 1.5);
-        handed.set_video_area(Rect::default());
         handed.set_refresh(micros(6_944));
         assert_eq!(
             *surface.calls.borrow(),
             [
                 SurfaceCall::Resize(PixelSize::default(), 1.5),
-                SurfaceCall::VideoArea(Rect::default()),
                 SurfaceCall::Refresh(micros(6_944)),
             ]
         );

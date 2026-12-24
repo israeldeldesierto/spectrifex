@@ -2,6 +2,9 @@
 
 use serde::Serialize;
 
+/// The widest black line that is filled instead, in pixels.
+const SLIVER: u32 = 2;
+
 /// A size in pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub struct PixelSize {
@@ -48,7 +51,21 @@ pub fn fit(video: PixelSize, sample_aspect: (u32, u32), rotation: Rotation, area
     if wide == 0 || tall == 0 || area.width == 0 || area.height == 0 {
         return centred(PixelSize::default(), area);
     }
-    centred(contained(wide, tall, area), area)
+    let size = contained(wide, tall, area);
+    centred(without_slivers(size, area), area)
+}
+
+/// A window shaped after the video is off by the rounding of a pixel or two:
+/// stretching that much is not seen, a black line is.
+fn without_slivers(size: PixelSize, area: Rect) -> PixelSize {
+    let whole = |side: u32, outer: u32| match outer - side {
+        0..=SLIVER => outer,
+        _ => side,
+    };
+    PixelSize {
+        width: whole(size.width, area.width),
+        height: whole(size.height, area.height),
+    }
 }
 
 /// The size with the shape `wide` by `tall` that touches two sides of `area`.

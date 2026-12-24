@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use spectrifex_domain::media::MediaInfo;
-use spectrifex_domain::ports::{DecodeBencher, MediaOpener};
+use spectrifex_domain::ports::{DecodeBencher, FileTypes, MediaOpener};
 use spectrifex_domain::texts;
 
 /// The frames `decode-bench` decodes when not told how many.
@@ -25,6 +25,9 @@ pub enum Command {
         frames: u32,
         software: bool,
     },
+    /// Offer the player as the program that opens videos.
+    Register,
+    Unregister,
     /// The install contract checks it (`fexarium.json`): it needs no window and no FFmpeg.
     Version,
     Help,
@@ -60,6 +63,9 @@ Uso:
   spectrifex probe <archivo> [--json]  Escribe las pistas de un archivo
   spectrifex decode-bench <archivo> [--frames N] [--software]
                                        Mide la decodificación sin pintar
+  spectrifex register                  Lo ofrece para abrir vídeos y abre la
+                                       Configuración para elegirlo
+  spectrifex unregister                Quita ese registro
   spectrifex --version                 Escribe la versión
   spectrifex help                      Esta ayuda
 ";
@@ -73,6 +79,8 @@ impl Command {
             [] => Ok(Self::Window(None)),
             ["help" | "--help" | "-h", ..] => Ok(Self::Help),
             ["--version", rest @ ..] => nothing_else(rest).map(|()| Self::Version),
+            ["register", rest @ ..] => nothing_else(rest).map(|()| Self::Register),
+            ["unregister", rest @ ..] => nothing_else(rest).map(|()| Self::Unregister),
             ["probe", rest @ ..] => parse_probe(rest),
             ["decode-bench", rest @ ..] => parse_decode_bench(rest),
             [option, ..] if option.starts_with('-') => Err(unknown_option(option)),
@@ -81,8 +89,17 @@ impl Command {
     }
 
     /// Runs an order of the console. The window is the program's to open.
-    pub fn run<E: MediaOpener + DecodeBencher>(&self, engine: &E) -> Output {
+    pub fn run<E, F>(&self, engine: &E, types: &F) -> Output
+    where
+        E: MediaOpener + DecodeBencher,
+        F: FileTypes,
+    {
         match self {
+            Self::Register => told(
+                types.register(),
+                "Registrado. Elige Spectrifex en Configuración.",
+            ),
+            Self::Unregister => told(types.unregister(), "Registro quitado."),
             Self::Version => Output::done(concat!("spectrifex ", env!("CARGO_PKG_VERSION"))),
             Self::Help => Output::done(HELP),
             Self::Probe { path, json } => match engine.open(path) {
@@ -103,6 +120,11 @@ impl Command {
             Self::Window(_) => Output::failed("la ventana la abre el programa"),
         }
     }
+}
+
+/// What an order that only does something says about it.
+fn told(done: Result<(), String>, text: &str) -> Output {
+    done.map_or_else(Output::failed, |()| Output::done(text))
 }
 
 fn unknown_option(option: &str) -> String {
@@ -208,7 +230,7 @@ fn parse_decode_bench(args: &[&str]) -> Result<Command, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::FakeOpener;
+    use crate::testing::{FakeFileTypes, FakeOpener};
 
     fn parse(args: &[&str]) -> Result<Command, String> {
         Command::parse(args)
@@ -229,6 +251,17 @@ mod tests {
             assert_eq!(parse(&[word]), Ok(Command::Help));
         }
         assert_eq!(parse(&["--version"]), Ok(Command::Version));
+    }
+
+    #[test]
+    fn registering_and_taking_it_back_are_asked_of_the_system() {
+        assert_eq!(parse(&["register"]), Ok(Command::Register));
+        assert_eq!(parse(&["unregister"]), Ok(Command::Unregister));
+        let types = FakeFileTypes::default();
+        let opener = FakeOpener::default();
+        assert!(Command::Register.run(&opener, &types).ok);
+        assert!(Command::Unregister.run(&opener, &types).ok);
+        assert_eq!(*types.asked.borrow(), ["register", "unregister"]);
     }
 
     #[test]
@@ -274,7 +307,7 @@ mod tests {
 
     #[test]
     fn version_writes_the_line_the_install_contract_expects() {
-        let out = Command::Version.run(&FakeOpener::default());
+        let out = Command::Version.run(&FakeOpener::default(), &FakeFileTypes::default());
         assert!(out.ok);
         assert_eq!(
             out.text,
@@ -289,7 +322,7 @@ mod tests {
             frames: 7,
             software: true,
         };
-        let out = order.run(&FakeOpener::default());
+        let out = order.run(&FakeOpener::default(), &FakeFileTypes::default());
         assert!(out.ok && out.text.contains("7 fotogramas"), "{}", out.text);
     }
 
@@ -300,10 +333,10 @@ mod tests {
             path: "x".into(),
             json: false,
         };
-        let out = probe.run(&opener);
+        let out = probe.run(&opener, &FakeFileTypes::default());
         assert!(out.ok && out.text.contains("duración"), "{}", out.text);
         *opener.failure.borrow_mut() = Some("roto".into());
-        let out = probe.run(&opener);
+        let out = probe.run(&opener, &FakeFileTypes::default());
         assert_eq!(out, Output::failed("No se puede abrir x: roto"));
     }
 }

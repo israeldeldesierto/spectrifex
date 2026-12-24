@@ -10,6 +10,9 @@ use crate::icons;
 use crate::layout::Layout;
 use crate::scene::{Input, Target};
 
+/// How far each side of the play button grows.
+const PLAY_GROWTH: f32 = 3.0;
+
 pub fn draw(f: &mut Frame<Target>, m: &dyn Measure, layout: &Layout, input: &Input<'_>) {
     times(f, m, layout, input.model);
     play(f, layout, input);
@@ -87,7 +90,9 @@ fn play(f: &mut Frame<Target>, layout: &Layout, input: &Input<'_>) {
     let theme = &layout.theme;
     let area = layout.play;
     let (glyph, name) = play_face(input.model.playing);
-    f.list.fill(area, theme.palette.accent);
+    // Drawn larger under the pointer; what answers to a press does not move.
+    let grown = -((theme.px(PLAY_GROWTH) as f32 * input.motion.play()).round() as i32);
+    f.list.fill(area.inset(grown), theme.palette.accent);
     f.list.icon(
         area,
         glyph,

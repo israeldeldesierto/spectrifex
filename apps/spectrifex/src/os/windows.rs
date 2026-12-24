@@ -3,18 +3,26 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::ports::Host;
+use spectrifex_domain::window_shape::opening_size;
 use spectrifex_domain::{log_error, log_warn, media_files, texts};
-use spectrifex_platform::DisplayAwake;
+use spectrifex_platform::{DisplayAwake, keep_window_shape};
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
+use windows::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
 use windows::Win32::System::LibraryLoader::{
     LOAD_LIBRARY_SEARCH_DEFAULT_DIRS, SetDefaultDllDirectories,
 };
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellItem, SIGDN_FILESYSPATH};
 use windows::core::{HSTRING, PCWSTR};
+use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::window::{Fullscreen, Window};
+
+/// The narrowest the window of a video gets, in logical pixels: under this the
+/// controls run into each other.
+const NARROWEST: f64 = 480.0;
 
 /// From now on, a DLL loaded by name is looked for in the program's folder and in
 /// Windows' own, never in the current folder or the `PATH`: the program runs from
@@ -23,6 +31,14 @@ pub fn search_dlls_safely() -> Result<(), String> {
     // SAFETY: only a flag is passed; it changes how this process searches for DLLs.
     unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) }
         .map_err(|e| format!("SetDefaultDllDirectories failed: {e}"))
+}
+
+/// The program is not a console one, so what it prints is lost when typed in a
+/// terminal unless it attaches to it. Output that was redirected stays so.
+pub fn attach_console() {
+    // SAFETY: only asks for the console of the process that started this one.
+    // It fails when there is none, and then there is nothing to write to.
+    let _ = unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
 }
 
 /// What the player asks of the window that holds it.
@@ -72,6 +88,50 @@ impl Host for WindowHost {
         if let Some(awake) = &mut self.awake {
             awake.set(on);
         }
+    }
+
+    fn fit_video(&mut self, video: Option<PixelSize>) {
+        if let Err(error) = keep_window_shape(self.handle, video) {
+            log_warn!("{error}");
+        }
+        let free = !self.window.is_maximized() && self.window.fullscreen().is_none();
+        if let Some(video) = video.filter(|_| free) {
+            self.take_shape(video);
+        }
+        // It was made unseen so as not to jump from one size to another.
+        self.window.set_visible(true);
+    }
+}
+
+impl WindowHost {
+    /// The size the window of this video opens in, in the middle of its screen.
+    fn take_shape(&self, video: PixelSize) {
+        let Some(monitor) = self.window.current_monitor() else {
+            return;
+        };
+        let screen = monitor.size();
+        let narrowest = (NARROWEST * self.window.scale_factor()).round() as u32;
+        let size = opening_size(
+            video,
+            PixelSize {
+                width: screen.width,
+                height: screen.height,
+            },
+            narrowest,
+        );
+        let least = NARROWEST * f64::from(video.height) / f64::from(video.width.max(1));
+        self.window
+            .set_min_inner_size(Some(LogicalSize::new(NARROWEST, least)));
+        // The answer comes as a resize of the window.
+        let _ = self
+            .window
+            .request_inner_size(PhysicalSize::new(size.width, size.height));
+        let corner = monitor.position();
+        let margin = |outer: u32, inner: u32| (outer as i32 - inner as i32) / 2;
+        self.window.set_outer_position(PhysicalPosition::new(
+            corner.x + margin(screen.width, size.width),
+            corner.y + margin(screen.height, size.height),
+        ));
     }
 }
 

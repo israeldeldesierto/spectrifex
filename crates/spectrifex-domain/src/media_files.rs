@@ -7,6 +7,14 @@ pub const EXTENSIONS: [&str; 22] = [
     "vob", "ogv", "3gp", "mp3", "m4a", "aac", "flac", "wav", "opus",
 ];
 
+/// How many of [`EXTENSIONS`], from the first, are video.
+const VIDEO_KINDS: usize = 16;
+
+/// The extensions of video files: the ones the player offers to open by itself.
+pub fn video_extensions() -> impl Iterator<Item = &'static str> {
+    EXTENSIONS.into_iter().take(VIDEO_KINDS)
+}
+
 /// The extensions as the pattern of a Windows file filter: `*.mp4;*.mkv`.
 pub fn pattern() -> String {
     EXTENSIONS.map(|e| format!("*.{e}")).join(";")
@@ -15,6 +23,12 @@ pub fn pattern() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_videos_end_where_the_audio_starts() {
+        assert_eq!(video_extensions().last(), Some("3gp"));
+        assert_eq!(EXTENSIONS.get(VIDEO_KINDS), Some(&"mp3"));
+    }
 
     #[test]
     fn the_filter_names_every_extension_once() {

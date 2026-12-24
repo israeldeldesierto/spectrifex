@@ -6,8 +6,9 @@ use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::model::{Model, View};
 
 use crate::layout::Layout;
+use crate::motion::{Motion, controls_shown};
 use crate::pointer::Pointer;
-use crate::{empty, fault, header, seek_bar, speed, transport, volume};
+use crate::{empty, fault, seek_bar, speed, transport, volume, window_buttons};
 
 /// What can be pressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,6 +35,7 @@ pub struct Input<'a> {
     pub scale: f32,
     pub pointer: &'a Pointer,
     pub maximized: bool,
+    pub motion: Motion,
 }
 
 /// The last frame drawn.
@@ -46,16 +48,13 @@ pub struct Scene {
     pub volume_track: Rect,
 }
 
-/// Whether the card is there to be clicked.
-pub fn card_shown(model: &Model) -> bool {
-    model.view == View::Video && model.controls_visible
-}
-
 impl Scene {
     /// Draws the window again, back to front.
     pub fn rebuild(&mut self, input: &Input<'_>, measure: &dyn Measure) {
         self.frame.clear();
-        self.layout = Layout::new(input.window, input.scale, input.model.full_screen);
+        let full_screen = input.model.full_screen;
+        let hidden = input.motion.hidden();
+        self.layout = Layout::new(input.window, input.scale, full_screen, hidden);
         self.seek_track = Rect::default();
         self.volume_track = Rect::default();
         match &input.model.view {
@@ -65,10 +64,19 @@ impl Scene {
             }
             View::Video => {}
         }
-        if card_shown(input.model) {
+        if input.motion.gone() {
+            return;
+        }
+        if input.model.view == View::Video {
             self.card(input, measure);
         }
-        header::draw(&mut self.frame, measure, &self.layout, input);
+        window_buttons::draw(&mut self.frame, measure, &self.layout, input);
+        // On their way out they are seen and not used.
+        if !controls_shown(input.model) {
+            self.frame.hits.clear();
+            self.seek_track = Rect::default();
+            self.volume_track = Rect::default();
+        }
     }
 
     fn card(&mut self, input: &Input<'_>, measure: &dyn Measure) {

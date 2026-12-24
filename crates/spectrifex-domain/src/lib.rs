@@ -25,3 +25,4 @@ pub mod texts;
 pub mod timecode;
 pub mod tracks;
 pub mod volume;
+pub mod window_shape;

@@ -12,7 +12,7 @@ use winit::window::{CursorIcon, ResizeDirection};
 
 use super::Player;
 
-/// Two presses on the bar this close make a double click.
+/// Two presses on the picture this close make a double click.
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 /// How many pixels of a precise wheel are a notch.
 const PIXELS_PER_NOTCH: f64 = 40.0;
@@ -30,12 +30,11 @@ fn direction(edge: Edge) -> ResizeDirection {
     }
 }
 
-/// Whether a point belongs to the title bar, where the right button opens the
-/// menu of the window.
-fn on_the_bar(hit: Hit) -> bool {
+/// Whether the right button opens the menu of the window there.
+fn opens_the_menu(hit: Hit) -> bool {
     matches!(
         hit,
-        Hit::Caption | Hit::Control(Target::Minimize | Target::Maximize | Target::Close)
+        Hit::Picture | Hit::Control(Target::Minimize | Target::Maximize | Target::Close)
     )
 }
 
@@ -84,7 +83,7 @@ impl Player {
         match (button, pressed) {
             (MouseButton::Left, true) => return self.press(point),
             (MouseButton::Left, false) => self.dragging = None,
-            (MouseButton::Right, true) if on_the_bar(self.hit(point)) => {
+            (MouseButton::Right, true) if opens_the_menu(self.hit(point)) => {
                 self.window
                     .show_window_menu(PhysicalPosition::new(point.0, point.1));
             }
@@ -99,7 +98,7 @@ impl Player {
                 // It can only fail when the window is not in a state to resize.
                 let _ = self.window.drag_resize_window(direction(edge));
             }
-            Hit::Caption => self.press_bar(),
+            Hit::Picture => self.press_picture(),
             Hit::Control(Target::Minimize) => self.window.set_minimized(true),
             Hit::Control(Target::Maximize) => self.toggle_maximized(),
             Hit::Control(Target::Close) => {
@@ -107,7 +106,6 @@ impl Player {
                 return true;
             }
             Hit::Control(target) => self.press_control(target, point),
-            Hit::Nothing => {}
         }
         false
     }
@@ -121,15 +119,19 @@ impl Player {
         }
     }
 
-    /// A press on the bar drags the window; two in a row maximize it.
-    fn press_bar(&mut self) {
+    /// A press on the picture drags the window; two in a row go full screen
+    /// and back.
+    fn press_picture(&mut self) {
         let now = Instant::now();
         let double = self
-            .last_bar_press
+            .last_picture_press
             .is_some_and(|before| now - before <= DOUBLE_CLICK);
-        self.last_bar_press = (!double).then_some(now);
+        self.last_picture_press = (!double).then_some(now);
         if double {
-            return self.toggle_maximized();
+            return self.apply(Action::ToggleFullScreen);
+        }
+        if self.core.model().full_screen {
+            return;
         }
         // It can only fail when the window is not in a state to move.
         let _ = self.window.drag_window();

@@ -1,8 +1,9 @@
 //! What the interface sees of the player.
 
+use crate::layout::PixelSize;
 use crate::speed::Speed;
 
-/// What fills the window under the title bar.
+/// What fills the window.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum View {
     /// No file.
@@ -38,6 +39,8 @@ pub struct Model {
     pub controls_visible: bool,
     pub full_screen: bool,
     pub view: View,
+    /// The shape of the video on screen; `None` without one.
+    pub video: Option<PixelSize>,
     /// Grows only when something above changes: the card is painted again
     /// only then.
     pub revision: u64,

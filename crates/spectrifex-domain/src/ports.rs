@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::decode_report::DecodeReport;
-use crate::layout::{PixelSize, Rect};
+use crate::layout::PixelSize;
 use crate::media::{MediaInfo, MediaTime, PlaybackStats};
 use crate::settings::Settings;
 use crate::speed::Speed;
@@ -73,8 +73,6 @@ pub trait MediaSession {
 pub trait Surface {
     /// `size` is in physical pixels; `scale` is that of the monitor.
     fn resize(&mut self, size: PixelSize, scale: f32);
-    /// Where the video goes: the window under its title bar.
-    fn set_video_area(&mut self, area: Rect);
     /// The time between two refreshes of the window's monitor.
     fn set_refresh(&mut self, period: MediaTime);
 }
@@ -87,6 +85,18 @@ pub trait Host {
     fn show_cursor(&mut self, on: bool);
     /// While on, the screen does not turn off by itself. Idempotent.
     fn keep_display_awake(&mut self, on: bool);
+    /// A file was opened: the window takes the shape of its video; `None` if it
+    /// has none or could not be played.
+    fn fit_video(&mut self, video: Option<PixelSize>);
+}
+
+/// What the system knows about the files this program opens.
+pub trait FileTypes {
+    /// Offers this program for video files and shows where the user chooses it:
+    /// the system does not let a program make itself the default.
+    fn register(&self) -> Result<(), String>;
+    /// Takes back everything [`FileTypes::register`] wrote.
+    fn unregister(&self) -> Result<(), String>;
 }
 
 /// Where the settings are kept.

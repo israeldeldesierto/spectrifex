@@ -183,3 +183,18 @@ fn the_end_of_the_file_shows_the_card_again() {
     assert!(rig.core.model().controls_visible);
     assert!(!rig.core.model().playing);
 }
+
+#[test]
+fn the_window_is_fitted_once_to_each_file_opened() {
+    let mut rig = Rig::playing();
+    rig.advance(secs(1));
+    let fits = |rig: &Rig| {
+        let calls = rig.host.calls.borrow();
+        let fits = calls.iter().filter(|c| matches!(c, HostCall::Fit(_)));
+        fits.count()
+    };
+    assert_eq!(fits(&rig), 1);
+    rig.core.apply(Action::Open("dir/other.mkv".into()));
+    rig.advance(secs(1));
+    assert_eq!(fits(&rig), 2);
+}

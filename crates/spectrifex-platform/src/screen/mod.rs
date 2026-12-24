@@ -10,7 +10,7 @@ use std::sync::mpsc::{Sender, channel};
 use std::thread::{self, JoinHandle};
 
 use fx_ui::draw::DrawList;
-use spectrifex_domain::layout::{PixelSize, Rect};
+use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::log_warn;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Surface;
@@ -97,10 +97,6 @@ pub fn create(
 impl Surface for D3dSurface {
     fn resize(&mut self, size: PixelSize, _scale: f32) {
         self.link.send(Order::Resize(size));
-    }
-
-    fn set_video_area(&mut self, area: Rect) {
-        self.link.send(Order::VideoArea(area));
     }
 
     fn set_refresh(&mut self, period: MediaTime) {

@@ -56,7 +56,9 @@ try {
         }) -join ';'
     Set-Location $base
 
-    $out = @(& $entry @($manifest.check.args))
+    # The program is not a console one: PowerShell waits for it and reads what it
+    # says only through a pipe.
+    $out = @(& $entry @($manifest.check.args) | ForEach-Object { $_ })
     if ($LASTEXITCODE -ne 0) { throw "the check exited with $LASTEXITCODE" }
     $line = $out -join "`n"
     if (-not $line.StartsWith($manifest.check.expect_prefix, [StringComparison]::Ordinal)) {

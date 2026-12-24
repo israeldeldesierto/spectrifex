@@ -1,10 +1,12 @@
 //! Turns the state of the player into what the interface shows.
 
+use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::media::{MediaInfo, MediaTime, StreamKind};
 use spectrifex_domain::model::{Model, View};
 use spectrifex_domain::playback::Playback;
 use spectrifex_domain::texts;
 use spectrifex_domain::timecode::format_position;
+use spectrifex_domain::window_shape::display_size;
 
 use crate::playback_service::PlaybackService;
 
@@ -40,6 +42,7 @@ pub fn player_view(playback: &PlaybackService, chrome: Chrome) -> Model {
         controls_visible: chrome.controls_visible,
         full_screen: chrome.full_screen,
         view: main_view(playback),
+        video: playback.info().and_then(video_shape),
         revision: 0,
     }
 }
@@ -64,6 +67,17 @@ fn shown_position(position: MediaTime, paused: bool) -> MediaTime {
 fn video_fps(info: &MediaInfo) -> Option<f64> {
     info.streams.iter().find_map(|s| match &s.kind {
         StreamKind::Video(video) => video.fps,
+        _ => None,
+    })
+}
+
+fn video_shape(info: &MediaInfo) -> Option<PixelSize> {
+    info.streams.iter().find_map(|s| match &s.kind {
+        StreamKind::Video(video) => Some(display_size(
+            video.size,
+            video.sample_aspect,
+            video.rotation,
+        )),
         _ => None,
     })
 }

@@ -84,30 +84,22 @@ impl Drawing {
         }
     }
 
-    /// Draws and presents: the picture as large as it fits in `room` (the
-    /// whole window until it is said), over black, and the card over it.
-    pub fn present(
-        &mut self,
-        video: Option<(&DecodedFrame, &Shared)>,
-        room: Option<Rect>,
-    ) -> Result<(), String> {
+    /// Draws and presents: the picture as large as it fits in the window, over
+    /// black, and the card over it.
+    pub fn present(&mut self, video: Option<(&DecodedFrame, &Shared)>) -> Result<(), String> {
         self.swapchain.wait_for_room();
-        self.draw(video, room)?;
+        self.draw(video)?;
         self.swapchain.present()
     }
 
-    fn draw(
-        &mut self,
-        video: Option<(&DecodedFrame, &Shared)>,
-        room: Option<Rect>,
-    ) -> Result<(), String> {
+    fn draw(&mut self, video: Option<(&DecodedFrame, &Shared)>) -> Result<(), String> {
         let (width, height) = self.swapchain.size();
-        let room = room.unwrap_or(Rect {
+        let room = Rect {
             x: 0,
             y: 0,
             width,
             height,
-        });
+        };
         match video {
             Some((frame, source)) => {
                 let visible = PixelSize {

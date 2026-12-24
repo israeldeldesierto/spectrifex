@@ -27,7 +27,7 @@ pub(super) struct Player {
     pub(super) pointer: Pointer,
     /// The bar of the card the button is down on.
     pub(super) dragging: Option<Target>,
-    pub(super) last_bar_press: Option<Instant>,
+    pub(super) last_picture_press: Option<Instant>,
     pub(super) overlay: Overlay,
     /// Why the last file could not be opened. It goes in the title until the
     /// interface draws it (task 5.4).
@@ -42,7 +42,7 @@ impl Player {
             window,
             pointer: Pointer::default(),
             dragging: None,
-            last_bar_press: None,
+            last_picture_press: None,
             overlay,
             failure: None,
             title: APP_NAME.into(),

@@ -6,7 +6,7 @@ use fx_ui::arena::{Logo, LogoArt, LogoInk};
 
 pub const MARK: Logo<'static> = Logo {
     full: &FULL,
-    // The kit takes `compact` up to 32 px, the height of the header. Inside the
+    // The kit takes `compact` up to 32 px. Inside the
     // app it is always the full drawing.
     compact: &FULL,
     ink: LogoInk::Theme,

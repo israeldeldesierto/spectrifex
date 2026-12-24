@@ -47,9 +47,10 @@ The arrows only go down. `app` and `platform` do not see each other.
 - [x] Skeleton, guards, log, and reading the command line.
 - [x] FFmpeg pinned (`tools/ffmpeg.lock`), its bindings and a probe that lists the tracks of a file (`examples/probe_open.rs`).
 - [x] Probes for decoding on the GPU and presenting (`examples/probe_hwdecode.rs`, `examples/probe_present.rs`).
+- [x] `register` and `unregister`: Spectrifex offered for video files, chosen by the user in Settings.
 - [x] Install contract (`fexarium.json`, its guard, the zip of a release and its check) and `--version`.
 - [x] The domain of the player: time and tracks, states, frame sync, fitting the picture, colours, shortcuts, speed, written time, volume, texts and the ports, with their fakes in `spectrifex-app`.
 - [x] The playback service and `Core` (with its `Rig`), the console commands, and settings and log in the data folder.
 - [x] The engine: FFmpeg demux and decoding (D3D11VA with a software fallback), WASAPI audio, exact seeking and frame sync.
-- [x] The window: a present thread on a flip model swapchain, a title bar and control card drawn with fexarium-kit, keys, drag and drop and the open dialog.
+- [x] The window: a present thread on a flip model swapchain, window buttons and a control card that float over the video, drawn with fexarium-kit, keys, drag and drop and the open dialog.
 - [x] The screen stays on while playing, other speeds keep the pitch, turned and interlaced video, a change of sound card and a lost graphics device.

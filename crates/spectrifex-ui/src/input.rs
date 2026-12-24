@@ -19,11 +19,9 @@ pub const WHEEL_STEP: i32 = 5;
 pub enum Hit {
     /// An edge or corner to resize from.
     Resize(Edge),
-    /// The bar: drag to move, double click to maximize.
-    Caption,
+    /// The video or the background: drag to move, double click for full screen.
+    Picture,
     Control(Target),
-    /// The picture or the background.
-    Nothing,
 }
 
 /// A maximized or full screen window has no edges to resize from.
@@ -31,12 +29,10 @@ pub fn hit(scene: &Scene, (x, y): (i32, i32), maximized: bool) -> Hit {
     if let Some(target) = hit_at(&scene.frame.hits, x, y) {
         return Hit::Control(target);
     }
-    let slots = &scene.layout.slots;
-    let fixed = maximized || slots.header.is_empty();
-    match hit_zone(slots, x, y) {
+    let fixed = maximized || scene.layout.full_screen_window;
+    match hit_zone(&scene.layout.slots, x, y) {
         Zone::Resize(edge) if !fixed => Hit::Resize(edge),
-        _ if slots.header.contains(x, y) => Hit::Caption,
-        _ => Hit::Nothing,
+        _ => Hit::Picture,
     }
 }
 

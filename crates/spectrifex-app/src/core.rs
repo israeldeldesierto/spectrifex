@@ -5,9 +5,9 @@
 use spectrifex_domain::action::Action;
 use spectrifex_domain::events::AppEvent;
 use spectrifex_domain::keys::{Key, Mods, action_for};
-use spectrifex_domain::layout::{PixelSize, Rect};
+use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::media::MediaTime;
-use spectrifex_domain::model::Model;
+use spectrifex_domain::model::{Model, View};
 use spectrifex_domain::playback::{Playback, wants_display_awake};
 use spectrifex_domain::ports::{Clock, Host, MediaOpener, SettingsStore, Surface};
 use spectrifex_domain::timecode::next_text_change;
@@ -39,6 +39,8 @@ pub struct Core {
     chrome: Chrome,
     /// What the window was last told about keeping the screen on.
     awake: bool,
+    /// A file was opened and the window has not taken its shape yet.
+    fit_pending: bool,
     /// The last time the user moved the mouse, pressed a key or opened a file.
     active_at: MediaTime,
     events: Vec<AppEvent>,
@@ -64,6 +66,7 @@ impl Core {
             clock: ports.clock,
             chrome,
             awake: false,
+            fit_pending: false,
             active_at,
             events: Vec::new(),
             model,
@@ -89,11 +92,6 @@ impl Core {
         self.surface.set_refresh(period);
     }
 
-    /// Where the video goes: the window under its title bar.
-    pub fn set_video_area(&mut self, area: Rect) {
-        self.surface.set_video_area(area);
-    }
-
     /// A key went down: it shows the controls and may ask for something.
     pub fn on_key(&mut self, key: Key, mods: Mods) {
         self.active_at = self.clock.monotonic();
@@ -108,6 +106,7 @@ impl Core {
         match action {
             Action::Open(path) => {
                 self.active_at = now;
+                self.fit_pending = true;
                 self.events.extend(self.playback.open(&path, true));
             }
             Action::PickFile => {
@@ -191,6 +190,16 @@ impl Core {
                 revision: model.revision + 1,
                 ..model
             };
+        }
+        self.fit_window();
+    }
+
+    /// Once per file, as soon as what it holds is known.
+    fn fit_window(&mut self) {
+        let known = self.playback.info().is_some() || matches!(self.model.view, View::Error { .. });
+        if self.fit_pending && known {
+            self.fit_pending = false;
+            self.host.fit_video(self.model.video);
         }
     }
 }

@@ -7,7 +7,7 @@ use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use fx_ui::draw::DrawList;
-use spectrifex_domain::layout::{PixelSize, Rect};
+use spectrifex_domain::layout::PixelSize;
 use spectrifex_domain::log_error;
 use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::SessionEvent;
@@ -25,8 +25,6 @@ pub enum Order {
     Refresh(MediaTime),
     /// What goes over the video; an empty list takes it away.
     Overlay(DrawList),
-    /// Where the video goes: the window under its title bar.
-    VideoArea(Rect),
     /// Shows the video of this session from now on.
     Attach(Arc<Shared>),
     /// Forgets this session: the screen goes black if it is the one shown.
@@ -49,8 +47,6 @@ pub struct Presenter {
     /// What goes over the video, kept for a new device.
     card: DrawList,
     size: PixelSize,
-    /// Where the video goes; the whole window until it is said.
-    video_area: Option<Rect>,
     source: Option<Arc<Shared>>,
     /// The picture on screen: painted again after a resize.
     current: Option<DecodedFrame>,
@@ -80,7 +76,6 @@ impl Presenter {
             drawing: Some(drawing),
             card: DrawList::default(),
             size,
-            video_area: None,
             source: None,
             current: None,
             hidden: false,
@@ -134,10 +129,6 @@ impl Presenter {
                 if let Some(drawing) = &mut self.drawing {
                     drawing.show(list);
                 }
-                self.dirty = true;
-            }
-            Order::VideoArea(area) => {
-                self.video_area = Some(area);
                 self.dirty = true;
             }
             Order::Attach(source) => {
@@ -224,7 +215,7 @@ impl Presenter {
             return;
         };
         let video = self.current.as_ref().zip(self.source.as_deref());
-        let Err(error) = drawing.present(video, self.video_area) else {
+        let Err(error) = drawing.present(video) else {
             return;
         };
         log_error!("{error}");

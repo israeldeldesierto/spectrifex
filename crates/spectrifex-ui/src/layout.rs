@@ -4,7 +4,8 @@
 use fx_ui::draw::Rect;
 use fx_ui::shell::{Parts, ShellSlots, frame};
 use fx_ui::tokens::Theme;
-use spectrifex_domain::layout::{PixelSize, Rect as Area};
+use fx_ui::tokens::scale as sizes;
+use spectrifex_domain::layout::PixelSize;
 
 const CARD_MAX_WIDTH: f32 = 1024.0;
 const CARD_HEIGHT: f32 = 104.0;
@@ -28,7 +29,11 @@ const NARROW: f32 = 640.0;
 #[derive(Debug, Clone, Copy)]
 pub struct Layout {
     pub theme: Theme,
+    /// The window, as the kit cuts it: all body, with its borders to resize.
     pub slots: ShellSlots,
+    pub full_screen_window: bool,
+    /// Minimise, maximise and close; empty in full screen.
+    pub buttons: [Rect; 3],
     pub card: Rect,
     /// Where a press counts as being on the progress bar.
     pub seek: Rect,
@@ -44,20 +49,21 @@ pub struct Layout {
 
 impl Default for Layout {
     fn default() -> Self {
-        Self::new(PixelSize::default(), 1.0, false)
+        Self::new(PixelSize::default(), 1.0, false, 0.0)
     }
 }
 
 impl Layout {
-    pub fn new(window: PixelSize, scale: f32, full_screen: bool) -> Self {
+    /// `hidden` says how far out of the window the controls are, from 0 to 1.
+    pub fn new(window: PixelSize, scale: f32, full_screen: bool, hidden: f32) -> Self {
         let theme = Theme::dark(scale);
         let whole = Rect::new(0, 0, window.width as i32, window.height as i32);
-        let parts = Parts {
-            header: !full_screen,
-            ..Parts::default()
-        };
-        let slots = frame(whole, &theme, parts);
-        let card = card_area(&theme, whole);
+        let slots = frame(whole, &theme, Parts::default());
+        let resting = card_area(&theme, whole);
+        let sunk = ((whole.h - resting.y) as f32 * hidden).round() as i32;
+        let card = Rect::new(resting.x, resting.y + sunk, resting.w, resting.h);
+        let buttons = window_buttons(&theme, whole, full_screen, hidden);
+        let full_screen_window = full_screen;
         let narrow = (whole.w as f32 / scale) < NARROW;
         let px = |logical: f32| theme.px(logical);
         let centre = card.y + px(ROW_CENTRE);
@@ -75,6 +81,8 @@ impl Layout {
         Self {
             theme,
             slots,
+            full_screen_window,
+            buttons,
             card,
             seek: Rect::new(
                 card.x + px(MARGIN),
@@ -92,17 +100,18 @@ impl Layout {
             full_screen,
         }
     }
+}
 
-    /// Where the video goes: the window under its header.
-    pub fn video(&self) -> Area {
-        let body = self.slots.body;
-        Area {
-            x: body.x,
-            y: body.y,
-            width: body.w.max(0) as u32,
-            height: body.h.max(0) as u32,
-        }
+/// Side by side at the top right, sliding up out of the window when hidden.
+/// Full screen has none: its button is in the card.
+fn window_buttons(theme: &Theme, window: Rect, full_screen: bool, hidden: f32) -> [Rect; 3] {
+    if full_screen {
+        return Default::default();
     }
+    let width = theme.px(sizes::WINDOW_BUTTON_WIDTH);
+    let height = theme.px(sizes::HEIGHT_STATUS);
+    let top = window.y - (height as f32 * hidden).round() as i32;
+    [3, 2, 1].map(|from_right| Rect::new(window.right() - from_right * width, top, width, height))
 }
 
 /// The card, centred above the bottom of the window.

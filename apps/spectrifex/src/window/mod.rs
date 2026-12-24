@@ -13,6 +13,7 @@ use std::time::Instant;
 use spectrifex_app::{Core, Ports};
 use spectrifex_domain::action::Action;
 use spectrifex_domain::layout::PixelSize;
+use spectrifex_domain::media::MediaTime;
 use spectrifex_domain::ports::Clock;
 use spectrifex_platform::{FileSettingsStore, SystemClock, create_screen};
 use winit::application::ApplicationHandler;
@@ -30,6 +31,8 @@ use crate::os::WindowHost;
 const APP_NAME: &str = "Spectrifex";
 /// In logical pixels.
 const FIRST_SIZE: LogicalSize<f64> = LogicalSize::new(1280.0, 720.0);
+/// How often the interface is drawn while something in it moves.
+const FRAME: MediaTime = MediaTime::from_micros(16_000);
 const SMALLEST_SIZE: LogicalSize<f64> = LogicalSize::new(480.0, 270.0);
 
 /// What the threads of a session tell the window: that there is news.
@@ -80,7 +83,9 @@ impl App {
             .with_title(APP_NAME)
             .with_inner_size(FIRST_SIZE)
             .with_min_inner_size(SMALLEST_SIZE)
-            // The title bar is ours (`spectrifex-ui`).
+            // With a file it is seen once it has the shape of its video.
+            .with_visible(self.file.is_none())
+            // No title bar: the three buttons float over the picture.
             .with_decorations(false)
             .with_undecorated_shadow(true);
         let window = events
@@ -168,7 +173,8 @@ impl ApplicationHandler<Woken> for App {
         };
         let now = self.clock.monotonic();
         let wake = player.tick(now);
-        player.refresh_overlay();
+        let moving = player.refresh_overlay();
+        let wake = moving.then(|| now + FRAME).or(wake);
         let flow = match wake {
             Some(wake) => {
                 let wait = (wake - now).as_secs_f64().max(0.0);
